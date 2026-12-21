@@ -1,0 +1,2506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>SCP: Борис на корабле</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #05070a;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #c8d0d8; user-select: none;
+  }
+  #game { position: fixed; inset: 0; display: block; touch-action: none; }
+  .screen {
+    position: fixed; inset: 0; display: none;
+    flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 30%, #14181f, #05070a 70%);
+    z-index: 10; padding: 12px; overflow-y: auto;
+  }
+  .screen.active { display: flex; }
+  h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: 2px; color: #8a9aa8; text-shadow: 0 0 18px #3a4a5a; text-align: center; font-family: 'Courier New', monospace; }
+  h2 { font-size: 16px; margin: 8px 0 4px; color: #7a8a98; letter-spacing: 1px; }
+  .sub { font-size: 12px; color: #5a6a78; margin-bottom: 12px; text-align: center; }
+  .btn {
+    background: linear-gradient(180deg, #3a4a5a, #2a3540);
+    border: 1px solid #5a6a78; border-radius: 10px; color: #c8d0d8;
+    font-weight: 700; font-size: 15px; padding: 12px 22px;
+    margin: 5px; min-width: 220px; cursor: pointer;
+    box-shadow: 0 4px 0 #1a2530, 0 6px 20px rgba(0,0,0,.5);
+    transition: transform .08s; letter-spacing: 1px;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1a2530; }
+  .btn.danger { background: linear-gradient(180deg, #6a2a2a, #4a1a1a); border-color: #8a3a3a; color: #ffb0b0; box-shadow: 0 4px 0 #2a0a0a; }
+  .btn.success { background: linear-gradient(180deg, #2a5a3a, #1a4a2a); border-color: #4a8a5a; color: #b0ffb0; box-shadow: 0 4px 0 #0a2a1a; }
+  .btn.small { min-width: 0; padding: 8px 14px; font-size: 13px; }
+  .btn:disabled { opacity: .4; pointer-events: none; }
+  .panel { background: rgba(15,20,28,.9); border: 1px solid #2a3a4a; border-radius: 12px; padding: 12px; width: 100%; max-width: 440px; margin: 6px 0; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 7px 4px; font-size: 13px; }
+  .row label { color: #8a9aa8; }
+  select, input { background: #0e151e; color: #c8d0d8; border: 1px solid #2a3a4a; border-radius: 6px; padding: 5px 9px; font-size: 13px; outline: none; }
+  input[type=text] { width: 160px; }
+  .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 0; }
+  .swatch { width: 34px; height: 34px; border-radius: 8px; border: 2px solid #2a3a4a; cursor: pointer; transition: .15s; }
+  .swatch.sel { border-color: #8ab0d0; transform: scale(1.12); box-shadow: 0 0 12px #5a8ab0; }
+  .hint { font-size: 11px; color: #5a6a78; text-align: center; margin-top: 5px; }
+  #hud { position: fixed; top: 0; left: 0; right: 0; padding: 6px 10px; display: none; justify-content: space-between; align-items: center; pointer-events: none; z-index: 5; font-size: 12px; }
+  #hud .chip { background: rgba(5,8,12,.85); border: 1px solid #2a3a4a; border-radius: 8px; padding: 5px 10px; font-weight: 600; color: #a8b8c8; letter-spacing: 1px; }
+  #hud .timer { color: #8ab0d0; }
+  #hud .role-boris { color: #ff5b5b; }
+  #hud .role-manieke { color: #c084fc; }
+  #hud .role-crew { color: #7fb7ff; }
+  #hud .skulls { color: #ffd060; }
+  #hudHideTimer { position: fixed; top: 44px; left: 50%; transform: translateX(-50%); background: rgba(5,8,12,.95); border: 2px solid #8a5a2a; border-radius: 10px; padding: 6px 18px; font-weight: 700; font-size: 14px; color: #ffb060; z-index: 9; display: none; align-items: center; gap: 8px; font-family: 'Courier New', monospace; }
+  #hudHideTimer.urgent { border-color: #ff5b5b; color: #ff9999; animation: pulseUrgent .5s infinite alternate; }
+  @keyframes pulseUrgent { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
+  #joystick { position: fixed; right: 20px; bottom: 20px; width: 120px; height: 120px; border-radius: 50%; background: rgba(30,40,55,.4); border: 2px solid rgba(138,176,208,.35); display: none; z-index: 6; touch-action: none; }
+  #stick { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 50%; background: rgba(138,176,208,.55); box-shadow: 0 0 16px rgba(138,176,208,.5); }
+  #toast { position: fixed; bottom: 150px; left: 50%; transform: translateX(-50%); background: rgba(5,8,12,.92); border: 1px solid #5a8ab0; color: #a8c8e8; padding: 7px 14px; border-radius: 8px; font-size: 12px; z-index: 20; display: none; max-width: 90%; text-align: center; }
+  #rotateHint { position: fixed; inset: 0; background: #05070a; z-index: 999; display: none; flex-direction: column; align-items: center; justify-content: center; color: #8a9aa8; font-size: 18px; text-align: center; padding: 20px; }
+  @media (orientation: portrait) and (max-width: 900px) { #rotateHint { display: flex; } }
+  .action-btn { position: fixed; z-index: 7; display: none; background: linear-gradient(180deg, #3a4a5a, #2a3540); border: 1px solid #5a6a78; color: #c8d0d8; border-radius: 10px; font-weight: 700; font-size: 13px; padding: 10px 14px; cursor: pointer; letter-spacing: 1px; box-shadow: 0 3px 0 #1a2530; }
+  .action-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1a2530; }
+  .action-btn.disabled { opacity: .4; pointer-events: none; }
+  #hideBtn { left: 20px; bottom: 150px; }
+  #exitHideBtn { left: 20px; bottom: 150px; background: linear-gradient(180deg, #6a4a2a, #4a2a1a); border-color: #8a6a3a; color: #ffd0a0; }
+  #sprintBtn { left: 20px; bottom: 210px; }
+  #abilitiesBtn { left: 20px; bottom: 270px; }
+  #sprintBarWrap { position: fixed; left: 20px; bottom: 280px; width: 140px; height: 12px; background: rgba(5,8,12,.85); border: 1px solid #2a3a4a; border-radius: 6px; display: none; z-index: 7; overflow: hidden; }
+  #sprintBar { height: 100%; width: 100%; background: linear-gradient(90deg, #4a8a5a, #6aaa7a); transition: width .1s linear; }
+  #sprintBar.cd { background: linear-gradient(90deg, #6a4a2a, #8a6a3a); }
+  #spectateUI { position: fixed; inset: 0; z-index: 8; display: none; pointer-events: none; }
+  #spectateUI.visible { display: block; }
+  .spec-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 60px; height: 60px; border-radius: 50%; background: rgba(5,8,12,.85); border: 2px solid #8ab0d0; color: #8ab0d0; font-size: 26px; font-weight: 700; cursor: pointer; pointer-events: auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(138,176,208,.4); }
+  #specPrev { left: 16px; }
+  #specNext { right: 16px; }
+  #specName { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(5,8,12,.9); border: 1px solid #2a3a4a; border-radius: 8px; padding: 6px 16px; font-weight: 700; color: #8ab0d0; font-size: 13px; letter-spacing: 1px; }
+  #specLabel { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); background: rgba(5,8,12,.9); border: 1px solid #8a3a3a; border-radius: 8px; padding: 5px 12px; font-size: 11px; color: #ff9999; letter-spacing: 1px; }
+  #shopScreen .ability { display: flex; justify-content: space-between; align-items: center; padding: 10px 8px; border-bottom: 1px solid #1a2530; font-size: 12px; }
+  #shopScreen .ability:last-child { border-bottom: none; }
+  #shopScreen .ability .name { color: #c8d0d8; font-weight: 700; }
+  #shopScreen .ability .desc { color: #6a7a88; font-size: 11px; margin-top: 2px; }
+  #shopScreen .ability .price { color: #ffd060; font-weight: 700; margin-right: 8px; }
+  #shopScreen .ability button { background: linear-gradient(180deg, #3a4a5a, #2a3540); border: 1px solid #5a6a78; color: #c8d0d8; border-radius: 6px; padding: 6px 10px; font-size: 11px; cursor: pointer; font-weight: 700; }
+  #shopScreen .ability button.owned { background: #1a4a2a; border-color: #4a8a5a; color: #b0ffb0; }
+  #shopScreen .ability button:disabled { opacity: .4; }
+  #lanScreen .lobby { display: flex; justify-content: space-between; align-items: center; padding: 10px 8px; border-bottom: 1px solid #1a2530; font-size: 12px; }
+  #lanScreen .lobby:last-child { border-bottom: none; }
+  #lanScreen .lobby .info { color: #a8b8c8; }
+  #lanScreen .lobby button { background: linear-gradient(180deg, #2a5a3a, #1a4a2a); border: 1px solid #4a8a5a; color: #b0ffb0; border-radius: 6px; padding: 6px 12px; font-size: 11px; cursor: pointer; font-weight: 700; }
+  #lanScreen .tabs { display: flex; gap: 8px; margin-bottom: 12px; width: 100%; max-width: 440px; }
+  #lanScreen .tabs button { flex: 1; background: linear-gradient(180deg, #3a4a5a, #2a3540); border: 1px solid #5a6a78; color: #c8d0d8; border-radius: 8px; padding: 10px; font-size: 13px; cursor: pointer; font-weight: 700; }
+  #lanScreen .tabs button.active { background: linear-gradient(180deg, #2a5a3a, #1a4a2a); border-color: #4a8a5a; color: #b0ffb0; }
+  #lobbyPlayers { max-height: 200px; overflow-y: auto; }
+  #lobbyPlayers .player { padding: 6px 8px; border-bottom: 1px solid #1a2530; font-size: 12px; color: #a8b8c8; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="rotateHint">
+  <div style="font-size:48px;margin-bottom:16px;">📱↔️</div>
+  <div>Поверни телефон горизонтально</div>
+</div>
+
+<div id="hud">
+  <div class="chip" id="hudRole">Роль: —</div>
+  <div class="chip timer" id="hudTimer">02:00</div>
+  <div class="chip skulls" id="hudSkulls">💀 0</div>
+  <div class="chip" id="hudStatus">Выживание</div>
+</div>
+
+<div id="hudHideTimer">🚪 <span id="hideTimerValue">10.0</span>с</div>
+
+<div id="joystick"><div id="stick"></div></div>
+<div id="sprintBarWrap"><div id="sprintBar"></div></div>
+
+<button id="hideBtn" class="action-btn">🚪 ЗАЛЕЗТЬ</button>
+<button id="exitHideBtn" class="action-btn">ВЫЛЕЗТИ</button>
+<button id="sprintBtn" class="action-btn">🏃 БЕГ</button>
+<button id="abilitiesBtn" class="action-btn">⚡ СПОСОБНОСТИ</button>
+
+<div id="spectateUI">
+  <button id="specPrev" class="spec-arrow">◀</button>
+  <div id="specName">—</div>
+  <button id="specNext" class="spec-arrow">▶</button>
+  <div id="specLabel">РЕЖИМ НАБЛЮДЕНИЯ</div>
+</div>
+
+<div id="toast"></div>
+
+<div class="screen active" id="menu">
+  <h1>SCP: БОРИС НА КОРАБЛЕ</h1>
+  <div class="sub">Обычный: 6 человек, 1 охотник. Сложный: 7 человек, 2 охотника.</div>
+  <button class="btn" id="btnBots">🤖 Обычный режим</button>
+  <button class="btn danger" id="btnBotsHard">🔥 Сложный режим</button>
+  <button class="btn" id="btnLan">📶 По локальной сети</button>
+  <button class="btn success" id="btnShop">💀 Магазин способностей</button>
+  <button class="btn" id="btnSettings">⚙️ Настройки</button>
+</div>
+
+<div class="screen" id="settings">
+  <h2>⚙️ НАСТРОЙКИ</h2>
+  <div class="panel">
+    <div class="row"><label>Качество текстур</label>
+      <select id="optTexture"><option value="low">Низкое</option><option value="medium" selected>Среднее</option><option value="high">Высокое</option></select>
+    </div>
+    <div class="row"><label>Тени</label>
+      <select id="optShadows"><option value="off">Выкл</option><option value="on" selected>Вкл</option></select>
+    </div>
+    <div class="row"><label>Эффекты</label>
+      <select id="optEffects"><option value="low">Низкие</option><option value="medium" selected>Средние</option><option value="high">Высокие</option></select>
+    </div>
+  </div>
+  <h2>🎨 СКИН АГЕНТА</h2>
+  <div class="panel"><div class="swatch-row" id="skins"></div></div>
+  <button class="btn" id="btnSaveSettings">Сохранить</button>
+</div>
+
+<div class="screen" id="shopScreen">
+  <h2>💀 МАГАЗИН</h2>
+  <div class="sub">Черепа: <span id="shopSkulls" style="color:#ffd060;font-weight:700">0</span></div>
+  <div class="tabs" style="display:flex;gap:8px;margin-bottom:12px;max-width:440px;width:100%">
+    <button id="shopTabHunter" class="active">ОХОТНИК</button>
+    <button id="shopTabCrew">ВЫЖИВШИЙ</button>
+  </div>
+  <div class="panel" id="shopList"></div>
+  <button class="btn" id="btnShopBack">Назад</button>
+</div>
+
+<div class="screen" id="lanScreen">
+  <h2>📶 ЛОКАЛЬНАЯ СЕТЬ</h2>
+  <div class="tabs">
+    <button id="lanTabCreate" class="active">СОЗДАТЬ ЛОББИ</button>
+    <button id="lanTabJoin">ПРИСОЕДИНИТЬСЯ</button>
+  </div>
+  <div id="lanCreatePanel">
+    <div class="panel">
+      <div class="row"><label>Твой ник</label><input type="text" id="nick" value="Agent" maxlength="12"></div>
+      <div class="row"><label>Сложность</label>
+        <select id="lanDifficulty"><option value="normal">Обычный (6, 1 охотник)</option><option value="hard">Сложный (7, 2 охотника)</option></select>
+      </div>
+      <button class="btn success" id="btnCreateLobby">СОЗДАТЬ ЛОББИ</button>
+    </div>
+    <div class="panel" id="lobbyPanel" style="display:none">
+      <div class="row"><label>Лобби создано. Ждём игроков…</label></div>
+      <div class="row"><label>Игроки: <span id="lobbyCount">1</span>/10</label></div>
+      <div id="lobbyPlayers"></div>
+      <button class="btn success" id="btnStartLobby" disabled>ЗАПУСТИТЬ ИГРУ</button>
+      <div class="hint" id="lobbyHint">Нужно минимум 2 игрока</div>
+    </div>
+  </div>
+  <div id="lanJoinPanel" style="display:none">
+    <div class="panel">
+      <div class="row"><label>Лобби в сети:</label></div>
+      <div id="lobbyList"></div>
+      <div class="hint" id="joinStatus">Поиск лобби…</div>
+    </div>
+  </div>
+  <button class="btn" id="btnLanBack">Назад</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fogCanvas.width = W; fogCanvas.height = H;
+    miniCanvas.width = 160 * DPR; miniCanvas.height = 120 * DPR;
+  }
+
+  const settings = { texture: 'medium', shadows: 'on', effects: 'medium', skin: 0 };
+  const SKINS = ['#5a6a7a', '#6a7a8a', '#4a5a6a', '#7a8a9a', '#3a4a5a', '#8a9aaa', '#5a5a5a', '#6a6a6a'];
+  const NICKNAMES = ['Agent-01','Agent-02','Agent-03','Agent-04','Agent-05','Agent-06','Agent-07','Agent-08','Agent-09','Agent-10','Agent-11','Agent-12','Agent-13','Agent-14','Agent-15','Agent-16'];
+
+  let playerData = { skulls: 0, ownedHunter: {}, ownedCrew: {} };
+  function loadPlayerData() {
+    try {
+      const s = JSON.parse(localStorage.getItem('scp_boris_data') || '{}');
+      if (s.skulls !== undefined) playerData.skulls = s.skulls;
+      if (s.ownedHunter) playerData.ownedHunter = s.ownedHunter;
+      if (s.ownedCrew) playerData.ownedCrew = s.ownedCrew;
+    } catch(e) {}
+  }
+  function savePlayerData() {
+    try { localStorage.setItem('scp_boris_data', JSON.stringify(playerData)); } catch(e) {}
+  }
+  loadPlayerData();
+
+  const HUNTER_ABILITIES = [
+    { id: 'h1', price: 10, name: 'Чутьё', desc: 'Показывает ближайшего выжившего на 3с (КД 15с)', cd: 15 },
+    { id: 'h2', price: 25, name: 'Паралич', desc: 'Оглушает ближайшего выжившего на 3с + показывает на карте (КД 20с)', cd: 20 },
+    { id: 'h3', price: 100, name: 'Замедление', desc: 'Замедляет всех выживших на 50% на 5с (КД 30с)', cd: 30 },
+    { id: 'h4', price: 250, name: 'Невидимость', desc: 'Невидим 5с (КД 20с)', cd: 20 },
+    { id: 'h5', price: 500, name: 'Уничтожение', desc: 'Уничтожает рандомного выжившего (2 раза, после 30 и 65с)', cd: 35 }
+  ];
+  const CREW_ABILITIES = [
+    { id: 'c1', price: 10, name: 'Обнаружение', desc: 'Видишь одного охотника 5с (КД 15с)', cd: 15 },
+    { id: 'c2', price: 25, name: 'Оглушение', desc: 'Оглушаешь ближайшего охотника на 3с (КД 20с)', cd: 20 },
+    { id: 'c3', price: 100, name: 'Щит', desc: 'Неуязвимость 7с (КД 40с)', cd: 40 },
+    { id: 'c4', price: 250, name: 'Шок', desc: 'Оглушение 5с + замедление 75% 5с + виден на карте 5с (КД 30с)', cd: 30 },
+    { id: 'c5', price: 500, name: 'Перчатка Таноса', desc: 'Сложный: убивает 1 охотника. Обычный: оглушает 10с + скорость ×2.5 на 7с (1 раз, после 60с)', cd: 60 }
+  ];
+
+  const GAME = {
+    state: 'menu', mode: 'bots', difficulty: 'normal',
+    players: [], borisId: null, maniekeId: -1, playerId: 0,
+    map: null, graph: null, timeLeft: 120, borisWait: 5, borisHunting: false,
+    particles: [], shampoos: [], ended: false, winner: null,
+    camera: { x: 0, y: 0, tx: 0, ty: 0 }, gameTime: 0,
+    spectateId: -1, nearestHiding: null,
+    abilityCooldowns: {}, hunterInfo: {}, crewInfo: {},
+    lobbyPlayers: []
+  };
+
+  const PLAYER_SIZE = 34, PLAYER_RADIUS = 17, BASE_SPEED = 180;
+  const BORIS_MULT = 1.25, MANIEKE_MULT = 1.55, MANIEKE_KILL_MULT = 1.5;
+  const SLOW_MULT = 1 / 1.5, SLOW_TIME = 3.0;
+  const KILL_RANGE = PLAYER_SIZE * 3;
+  const BORIS_VISION = 380, CREW_VISION = 340, PLAYER_VISION = 340;
+  const HIDE_RANGE = 75, HIDE_TIME = 10, HIDE_COOLDOWN = 4;
+  const PLAYER_HUNTER_CHANCE = 0.3;
+  const SPRINT_MULT = 1.5, SPRINT_TIME = 5, SPRINT_COOLDOWN = 4;
+  const WALL_MARGIN = PLAYER_RADIUS * 0.25;
+
+  let errorCount = 0, lastError = '';
+  const fogCanvas = document.createElement('canvas');
+  const fogCtx = fogCanvas.getContext('2d');
+  const miniCanvas = document.createElement('canvas');
+  const miniCtx = miniCanvas.getContext('2d');
+  fogCanvas.width = W; fogCanvas.height = H;
+  miniCanvas.width = 160; miniCanvas.height = 120;
+
+  function shade(hex, amt) {
+    const c = hex.replace('#', ''); const num = parseInt(c, 16);
+    let r = (num >> 16) + amt, g = ((num >> 8) & 0xff) + amt, b = (num & 0xff) + amt;
+    r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
+    return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+  }
+  function mixColor(h1, h2, t) {
+    const n1 = parseInt(h1.replace('#',''),16), n2 = parseInt(h2.replace('#',''),16);
+    const r1=(n1>>16), g1=((n1>>8)&0xff), b1=(n1&0xff), r2=(n2>>16), g2=((n2>>8)&0xff), b2=(n2&0xff);
+    return '#'+((Math.round(r1+(r2-r1)*t)<<16)|(Math.round(g1+(g2-g1)*t)<<8)|Math.round(b1+(b2-b1)*t)).toString(16).padStart(6,'0');
+  }
+  function hash2(x, y) {
+    let h = (x * 374761393 + y * 668265263) | 0;
+    h = (h ^ (h >> 13)) * 1274126177 | 0;
+    h = h ^ (h >> 16);
+    return ((h >>> 0) % 10000) / 10000;
+  }
+  function toast(msg, ms) {
+    ms = ms || 1600;
+    const t = document.getElementById('toast'); if (!t) return;
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(t._t); t._t = setTimeout(function () { t.style.display = 'none'; }, ms);
+  }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = a[i]; a[i] = a[j]; a[j] = tmp; }
+    return a;
+  }
+  function openScreen(id) {
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('active'); });
+    const el = document.getElementById(id); if (el) el.classList.add('active');
+  }
+  function hideAllScreens() {
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('active'); });
+  }
+
+  function buildMap() {
+    const rooms = [
+      { x: 140, y: 120, w: 560, h: 380, floorType: 'blood' },
+      { x: 860, y: 100, w: 640, h: 400, floorType: 'rust' },
+      { x: 1660, y: 120, w: 560, h: 380, floorType: 'cracked' },
+      { x: 2380, y: 140, w: 640, h: 400, floorType: 'blood' },
+      { x: 140, y: 760, w: 480, h: 380, floorType: 'hazard' },
+      { x: 780, y: 700, w: 520, h: 380, floorType: 'blood' },
+      { x: 1460, y: 740, w: 620, h: 420, floorType: 'cracked' },
+      { x: 2240, y: 760, w: 520, h: 400, floorType: 'rust' },
+      { x: 160, y: 1420, w: 580, h: 420, floorType: 'medtile' },
+      { x: 900, y: 1340, w: 560, h: 420, floorType: 'blood' },
+      { x: 1620, y: 1380, w: 580, h: 440, floorType: 'cracked' },
+      { x: 2360, y: 1420, w: 600, h: 420, floorType: 'rust' }
+    ];
+    const corridors = [
+      { x: 700, y: 240, w: 160, h: 140, dir: 'h' }, { x: 1500, y: 260, w: 160, h: 140, dir: 'h' },
+      { x: 2220, y: 280, w: 160, h: 140, dir: 'h' }, { x: 620, y: 900, w: 160, h: 140, dir: 'h' },
+      { x: 1300, y: 880, w: 160, h: 140, dir: 'h' }, { x: 2080, y: 900, w: 160, h: 140, dir: 'h' },
+      { x: 740, y: 1580, w: 160, h: 140, dir: 'h' }, { x: 1460, y: 1540, w: 160, h: 140, dir: 'h' },
+      { x: 2200, y: 1580, w: 160, h: 140, dir: 'h' }, { x: 360, y: 500, w: 140, h: 260, dir: 'v' },
+      { x: 1040, y: 500, w: 140, h: 200, dir: 'v' }, { x: 1740, y: 500, w: 140, h: 240, dir: 'v' },
+      { x: 2500, y: 540, w: 140, h: 220, dir: 'v' }, { x: 320, y: 1140, w: 140, h: 280, dir: 'v' },
+      { x: 1080, y: 1080, w: 140, h: 260, dir: 'v' }, { x: 1700, y: 1160, w: 140, h: 220, dir: 'v' },
+      { x: 2420, y: 1160, w: 140, h: 260, dir: 'v' }
+    ];
+    const structures = [
+      { x: 220, y: 200, w: 90, h: 90, type: 'console' }, { x: 340, y: 180, w: 70, h: 70, type: 'barrel' },
+      { x: 500, y: 380, w: 110, h: 70, type: 'crate' }, { x: 960, y: 260, w: 180, h: 90, type: 'table' },
+      { x: 1220, y: 260, w: 180, h: 90, type: 'table' }, { x: 1000, y: 180, w: 70, h: 70, type: 'barrel' },
+      { x: 1400, y: 380, w: 80, h: 80, type: 'crate' }, { x: 1760, y: 200, w: 100, h: 90, type: 'locker' },
+      { x: 1900, y: 200, w: 100, h: 90, type: 'locker' }, { x: 2040, y: 220, w: 90, h: 70, type: 'console' },
+      { x: 1980, y: 400, w: 110, h: 70, type: 'crate' }, { x: 2500, y: 220, w: 130, h: 90, type: 'console' },
+      { x: 2700, y: 220, w: 130, h: 90, type: 'console' }, { x: 2500, y: 420, w: 90, h: 70, type: 'crate' },
+      { x: 2800, y: 420, w: 90, h: 70, type: 'crate' }, { x: 220, y: 860, w: 80, h: 100, type: 'locker' },
+      { x: 360, y: 860, w: 80, h: 100, type: 'locker' }, { x: 240, y: 1040, w: 100, h: 70, type: 'console' },
+      { x: 900, y: 800, w: 140, h: 80, type: 'table' }, { x: 1100, y: 800, w: 140, h: 80, type: 'table' },
+      { x: 880, y: 980, w: 90, h: 70, type: 'crate' }, { x: 1180, y: 980, w: 90, h: 70, type: 'crate' },
+      { x: 1560, y: 860, w: 130, h: 100, type: 'console' }, { x: 1740, y: 860, w: 130, h: 100, type: 'console' },
+      { x: 1920, y: 860, w: 110, h: 100, type: 'console' }, { x: 1600, y: 1040, w: 100, h: 80, type: 'crate' },
+      { x: 1820, y: 1040, w: 100, h: 80, type: 'crate' }, { x: 2340, y: 880, w: 110, h: 110, type: 'console' },
+      { x: 2500, y: 880, w: 110, h: 110, type: 'console' }, { x: 2420, y: 1060, w: 100, h: 70, type: 'crate' },
+      { x: 260, y: 1520, w: 100, h: 160, type: 'bed' }, { x: 400, y: 1520, w: 100, h: 160, type: 'bed' },
+      { x: 560, y: 1520, w: 90, h: 70, type: 'console' }, { x: 260, y: 1740, w: 100, h: 70, type: 'crate' },
+      { x: 1000, y: 1440, w: 160, h: 80, type: 'table' }, { x: 1200, y: 1440, w: 160, h: 80, type: 'table' },
+      { x: 1040, y: 1620, w: 90, h: 70, type: 'crate' }, { x: 1300, y: 1620, w: 90, h: 70, type: 'crate' },
+      { x: 1720, y: 1480, w: 120, h: 100, type: 'crate' }, { x: 1900, y: 1480, w: 120, h: 100, type: 'crate' },
+      { x: 2080, y: 1480, w: 100, h: 100, type: 'crate' }, { x: 1720, y: 1680, w: 100, h: 80, type: 'barrel' },
+      { x: 1900, y: 1680, w: 100, h: 80, type: 'barrel' }, { x: 2460, y: 1520, w: 140, h: 110, type: 'console' },
+      { x: 2660, y: 1520, w: 140, h: 110, type: 'console' }, { x: 2820, y: 1520, w: 100, h: 110, type: 'locker' },
+      { x: 2500, y: 1700, w: 110, h: 80, type: 'crate' }, { x: 2740, y: 1700, w: 110, h: 80, type: 'crate' }
+    ];
+    const lamps = [];
+    for (let i = 0; i < rooms.length; i++) {
+      const r = rooms[i];
+      lamps.push({ x: r.x + r.w * 0.25, y: r.y + r.h * 0.3, r: 80, flicker: Math.random() * 100 });
+      lamps.push({ x: r.x + r.w * 0.75, y: r.y + r.h * 0.3, r: 80, flicker: Math.random() * 100 });
+      lamps.push({ x: r.x + r.w * 0.25, y: r.y + r.h * 0.75, r: 80, flicker: Math.random() * 100 });
+      lamps.push({ x: r.x + r.w * 0.75, y: r.y + r.h * 0.75, r: 80, flicker: Math.random() * 100 });
+    }
+    return { rooms, corridors, structures, lamps, vw: 3200, vh: 2400 };
+  }
+
+  function inWalkableArea(x, y) {
+    if (!isFinite(x) || !isFinite(y)) return false;
+    const m = GAME.map; if (!m) return false;
+    for (let i = 0; i < m.rooms.length; i++) {
+      const r = m.rooms[i];
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return true;
+    }
+    for (let i = 0; i < m.corridors.length; i++) {
+      const c = m.corridors[i];
+      if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) return true;
+    }
+    return false;
+  }
+  function hitsStructure(x, y, r) {
+    if (!isFinite(x) || !isFinite(y)) return false;
+    const m = GAME.map; if (!m) return false;
+    for (let i = 0; i < m.structures.length; i++) {
+      const s = m.structures[i];
+      const cx = Math.max(s.x, Math.min(x, s.x + s.w));
+      const cy = Math.max(s.y, Math.min(y, s.y + s.h));
+      const dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy < r * r) return true;
+    }
+    return false;
+  }
+  function canStand(x, y, r) {
+    if (!inWalkableArea(x, y)) return false;
+    if (hitsStructure(x, y, r)) return false;
+    const margin = r + WALL_MARGIN;
+    if (!inWalkableArea(x - margin, y)) return false;
+    if (!inWalkableArea(x + margin, y)) return false;
+    if (!inWalkableArea(x, y - margin)) return false;
+    if (!inWalkableArea(x, y + margin)) return false;
+    if (!inWalkableArea(x - margin * 0.7, y - margin * 0.7)) return false;
+    if (!inWalkableArea(x + margin * 0.7, y - margin * 0.7)) return false;
+    if (!inWalkableArea(x - margin * 0.7, y + margin * 0.7)) return false;
+    if (!inWalkableArea(x + margin * 0.7, y + margin * 0.7)) return false;
+    return true;
+  }
+  function moveSmart(p, dirX, dirY, step) {
+    if (!isFinite(dirX) || !isFinite(dirY) || step <= 0) return false;
+    const len = Math.hypot(dirX, dirY);
+    if (len < 0.0001) return false;
+    dirX /= len; dirY /= len;
+    const r = PLAYER_RADIUS;
+    const baseAngle = Math.atan2(dirY, dirX);
+    const offsets = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.45, -2.45, Math.PI];
+    const tx = p.x + dirX * step, ty = p.y + dirY * step;
+    if (canStand(tx, ty, r)) { p.x = tx; p.y = ty; return true; }
+    for (let i = 1; i < offsets.length; i++) {
+      const a = baseAngle + offsets[i];
+      const nx = p.x + Math.cos(a) * step, ny = p.y + Math.sin(a) * step;
+      if (canStand(nx, ny, r)) { p.x = nx; p.y = ny; return true; }
+      const hx = p.x + Math.cos(a) * step * 0.5, hy = p.y + Math.sin(a) * step * 0.5;
+      if (canStand(hx, hy, r)) { p.x = hx; p.y = hy; return true; }
+    }
+    return false;
+  }
+
+  const losCache = new Map();
+  const LOS_TTL = 0.08;
+  function hasLineOfSightRaw(x1, y1, x2, y2) {
+    if (!isFinite(x1) || !isFinite(y1) || !isFinite(x2) || !isFinite(y2)) return false;
+    const dx = x2 - x1, dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return true;
+    const steps = Math.ceil(dist / 20);
+    if (steps > 80) return false;
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      if (!inWalkableArea(x1 + dx * t, y1 + dy * t)) return false;
+    }
+    return true;
+  }
+  function hasLineOfSight(x1, y1, x2, y2) {
+    if (!isFinite(x1) || !isFinite(y1) || !isFinite(x2) || !isFinite(y2)) return false;
+    const qx1 = Math.round(x1 / 8) * 8, qy1 = Math.round(y1 / 8) * 8;
+    const qx2 = Math.round(x2 / 8) * 8, qy2 = Math.round(y2 / 8) * 8;
+    const key = qx1 + ',' + qy1 + '|' + qx2 + ',' + qy2;
+    const now = performance.now() / 1000;
+    const c = losCache.get(key);
+    if (c && now - c.t < LOS_TTL) return c.val;
+    const val = hasLineOfSightRaw(x1, y1, x2, y2);
+    losCache.set(key, { t: now, val });
+    if (losCache.size > 500) {
+      const cutoff = now - LOS_TTL * 2; const del = [];
+      losCache.forEach(function (v, k) { if (v.t < cutoff) del.push(k); });
+      for (let i = 0; i < del.length; i++) losCache.delete(del[i]);
+    }
+    return val;
+  }
+  function isHunter(p) { return p && (p.isBoris || p.isManieke); }
+  function hunterCanSee(hunter, target) {
+    if (!hunter || !target) return false;
+    if (!hunter.alive || hunter.dead) return false;
+    if (!target.alive || target.dead) return false;
+    if (target.hidden) return false;
+    if (isHunter(target)) return false;
+    const ci = GAME.crewInfo[target.id] || {};
+    if (GAME.gameTime < (ci.invisibleUntil || 0)) return false;
+    const dx = target.x - hunter.x, dy = target.y - hunter.y;
+    if (dx * dx + dy * dy > BORIS_VISION * BORIS_VISION) return false;
+    return hasLineOfSight(hunter.x, hunter.y, target.x, target.y);
+  }
+  function crewCanSeeBoris(crew, boris) {
+    if (!crew || !boris) return false;
+    if (!crew.alive || crew.dead) return false;
+    if (!boris.alive || boris.dead) return false;
+    if (!GAME.borisHunting) return false;
+    const hi = GAME.hunterInfo[boris.id] || {};
+    if (GAME.gameTime < (hi.invisibleUntil || 0)) return false;
+    const dx = boris.x - crew.x, dy = boris.y - crew.y;
+    if (dx * dx + dy * dy > CREW_VISION * CREW_VISION) return false;
+    return hasLineOfSight(crew.x, crew.y, boris.x, boris.y);
+  }
+  function playerCanSee(local, target) {
+    if (!local || !target) return false;
+    if (target === local) return true;
+    const dx = target.x - local.x, dy = target.y - local.y;
+    if (dx * dx + dy * dy > PLAYER_VISION * PLAYER_VISION * 1.3) return false;
+    return hasLineOfSight(local.x, local.y, target.x, target.y);
+  }
+
+  function buildGraph() {
+    const m = GAME.map;
+    const nodes = [];
+    for (let i = 0; i < m.rooms.length; i++) { const r = m.rooms[i]; nodes.push({ x: r.x + r.w / 2, y: r.y + r.h / 2, room: i }); }
+    for (let i = 0; i < m.corridors.length; i++) { const c = m.corridors[i]; nodes.push({ x: c.x + c.w / 2, y: c.y + c.h / 2, room: -1 }); }
+    for (let i = 0; i < m.rooms.length; i++) {
+      const r = m.rooms[i]; const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+      const offX = r.w * 0.28, offY = r.h * 0.28;
+      const corners = [{ x: cx - offX, y: cy - offY }, { x: cx + offX, y: cy - offY }, { x: cx - offX, y: cy + offY }, { x: cx + offX, y: cy + offY }];
+      for (let k = 0; k < corners.length; k++) if (canStand(corners[k].x, corners[k].y, PLAYER_RADIUS)) nodes.push({ x: corners[k].x, y: corners[k].y, room: i });
+    }
+    const validNodes = nodes.filter(function (n) { return canStand(n.x, n.y, PLAYER_RADIUS); });
+    const edges = [];
+    for (let i = 0; i < validNodes.length; i++) edges.push([]);
+    const MAX_EDGE = 700;
+    for (let i = 0; i < validNodes.length; i++) {
+      for (let j = i + 1; j < validNodes.length; j++) {
+        const a = validNodes[i], b = validNodes[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist > MAX_EDGE) continue;
+        if (hasLineOfSightRaw(a.x, a.y, b.x, b.y)) { edges[i].push(j); edges[j].push(i); }
+      }
+    }
+    return { nodes: validNodes, edges: edges };
+  }
+  function findNearestNode(x, y) {
+    const g = GAME.graph; if (!g || g.nodes.length === 0) return -1;
+    if (!isFinite(x) || !isFinite(y)) return -1;
+    let best = -1, bestD = Infinity;
+    for (let i = 0; i < g.nodes.length; i++) {
+      const n = g.nodes[i]; const d = Math.hypot(n.x - x, n.y - y);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function findNearestVisibleNode(x, y, maxDist) {
+    const g = GAME.graph; if (!g || g.nodes.length === 0) return -1;
+    if (!isFinite(x) || !isFinite(y)) return -1;
+    let best = -1, bestD = maxDist || Infinity;
+    for (let i = 0; i < g.nodes.length; i++) {
+      const n = g.nodes[i]; const d = Math.hypot(n.x - x, n.y - y);
+      if (d < bestD && hasLineOfSightRaw(x, y, n.x, n.y)) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function findPath(startIdx, goalIdx) {
+    const g = GAME.graph; if (!g) return null;
+    if (startIdx < 0 || goalIdx < 0) return null;
+    if (startIdx === goalIdx) return [startIdx];
+    const n = g.nodes.length;
+    const visited = new Array(n).fill(false); const parent = new Array(n).fill(-1);
+    const queue = [startIdx]; visited[startIdx] = true;
+    let found = false, safety = 0;
+    while (queue.length > 0 && safety < 10000) {
+      safety++;
+      const cur = queue.shift();
+      if (cur === goalIdx) { found = true; break; }
+      const nbrs = g.edges[cur]; if (!nbrs) continue;
+      for (let i = 0; i < nbrs.length; i++) {
+        const nb = nbrs[i];
+        if (!visited[nb]) { visited[nb] = true; parent[nb] = cur; queue.push(nb); }
+      }
+    }
+    if (!found) return null;
+    const path = []; let cur = goalIdx, safety2 = 0;
+    while (cur !== -1 && safety2 < 10000) { safety2++; path.push(cur); cur = parent[cur]; }
+    path.reverse(); return path;
+  }
+  function setBotPath(bot, targetX, targetY) {
+    const g = GAME.graph; if (!g) return;
+    let startIdx = findNearestVisibleNode(bot.x, bot.y, 300);
+    if (startIdx === -1) startIdx = findNearestNode(bot.x, bot.y);
+    const goalIdx = findNearestNode(targetX, targetY);
+    if (startIdx === -1 || goalIdx === -1) { bot.path = null; return; }
+    const path = findPath(startIdx, goalIdx);
+    if (!path || path.length === 0) { bot.path = null; return; }
+    bot.path = path; bot.pathIndex = 0;
+    bot.finalTarget = { x: targetX, y: targetY }; bot.pathStartNode = -1;
+    const startNode = g.nodes[startIdx];
+    const dToStart = Math.hypot(startNode.x - bot.x, startNode.y - bot.y);
+    if (dToStart > 20) { bot.path.unshift(-2); bot.pathStartNode = startIdx; }
+  }
+  function moveBotAlongPath(bot, dt, speed) {
+    const g = GAME.graph;
+    if (!g || !bot.path || bot.path.length === 0) return false;
+    if (bot.pathIndex >= bot.path.length) { bot.path = null; return false; }
+    const targetNodeIdx = bot.path[bot.pathIndex];
+    let targetX, targetY;
+    if (targetNodeIdx === -2) {
+      if (bot.pathStartNode < 0 || !g.nodes[bot.pathStartNode]) { bot.pathIndex++; return true; }
+      const sn = g.nodes[bot.pathStartNode]; targetX = sn.x; targetY = sn.y;
+    } else {
+      const node = g.nodes[targetNodeIdx];
+      if (!node) { bot.path = null; return false; }
+      targetX = node.x; targetY = node.y;
+    }
+    const dx = targetX - bot.x, dy = targetY - bot.y;
+    const dist = Math.hypot(dx, dy);
+    if (!isFinite(dist)) { bot.path = null; return false; }
+    if (dist > 40 && !hasLineOfSightRaw(bot.x, bot.y, targetX, targetY)) { bot.path = null; return false; }
+    if (dist < 14) {
+      bot.pathIndex++;
+      if (bot.pathIndex >= bot.path.length) {
+        if (bot.finalTarget) {
+          const fdx = bot.finalTarget.x - bot.x, fdy = bot.finalTarget.y - bot.y;
+          const fd = Math.hypot(fdx, fdy);
+          if (fd > 12 && isFinite(fd)) {
+            const moved = moveSmart(bot, fdx, fdy, Math.min(speed * dt, fd));
+            if (moved) { bot.angle = Math.atan2(fdy, fdx); bot.stepPhase += dt * 8; return true; }
+          }
+        }
+        bot.path = null; return false;
+      }
+      return true;
+    }
+    const moved = moveSmart(bot, dx, dy, Math.min(speed * dt, dist));
+    if (moved) { bot.angle = Math.atan2(dy, dx); bot.stepPhase += dt * 8; return true; }
+    bot.path = null; return false;
+  }
+  function unstuck(p) {
+    const g = GAME.graph; if (!g) return false;
+    let idx = findNearestVisibleNode(p.x, p.y, 400);
+    if (idx === -1) idx = findNearestNode(p.x, p.y);
+    if (idx === -1) return false;
+    const n = g.nodes[idx];
+    if (canStand(n.x, n.y, PLAYER_RADIUS)) { p.x = n.x; p.y = n.y; p.path = null; p.finalTarget = null; return true; }
+    return false;
+  }
+
+  function distToRect(x, y, s) {
+    const cx = Math.max(s.x, Math.min(x, s.x + s.w));
+    const cy = Math.max(s.y, Math.min(y, s.y + s.h));
+    return Math.hypot(x - cx, y - cy);
+  }
+  function findNearbyHiding(x, y, range) {
+    const m = GAME.map; if (!m) return null;
+    let best = null, bestD = range;
+    for (let i = 0; i < m.structures.length; i++) {
+      const s = m.structures[i];
+      if (s.type !== 'locker' && s.type !== 'bed') continue;
+      const d = distToRect(x, y, s);
+      if (d < bestD) { bestD = d; best = s; }
+    }
+    return best;
+  }
+  function hideInStructure(p, s) {
+    if (GAME.gameTime < p.hideCooldownUntil) return false;
+    p.hidden = true; p.hidingIn = s; p.hideTimer = HIDE_TIME;
+    p.path = null; p.finalTarget = null;
+    return true;
+  }
+  function exitHiding(p) {
+    p.hidden = false; p.hidingIn = null; p.hideTimer = 0;
+    p.hideCooldownUntil = GAME.gameTime + HIDE_COOLDOWN;
+  }
+
+  function updateCamera(dt) {
+    let target = null;
+    if (GAME.spectateId >= 0) {
+      target = GAME.players.find(function (p) { return p.id === GAME.spectateId; });
+      if (!target || !target.alive) { switchSpectate(1); target = GAME.players.find(function (p) { return p.id === GAME.spectateId; }); }
+    }
+    if (!target) target = GAME.players[GAME.playerId];
+    if (!target) return;
+    const cam = GAME.camera;
+    cam.tx = target.x - W / 2; cam.ty = target.y - H / 2;
+    cam.x += (cam.tx - cam.x) * Math.min(1, dt * 8);
+    cam.y += (cam.ty - cam.y) * Math.min(1, dt * 8);
+    const m = GAME.map; if (!m) return;
+    cam.x = Math.max(0, Math.min(m.vw - W, cam.x));
+    cam.y = Math.max(0, Math.min(m.vh - H, cam.y));
+    if (m.vw < W) cam.x = (m.vw - W) / 2;
+    if (m.vh < H) cam.y = (m.vh - H) / 2;
+  }
+  function worldToScreen(x, y) { return { x: x - GAME.camera.x, y: y - GAME.camera.y }; }
+
+  const floorCache = new Map();
+  function getFloorCanvas(type, w, h) {
+    const quality = settings.texture;
+    const key = type + '|' + w + 'x' + h + '|' + quality;
+    const cached = floorCache.get(key);
+    if (cached) return cached;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
+    const g = c.getContext('2d');
+    drawFloorTextureOn(g, type, 0, 0, c.width, c.height, quality);
+    floorCache.set(key, c); return c;
+  }
+  function clearFloorCache() { floorCache.clear(); }
+
+  function drawFloorTextureOn(g, type, x, y, w, h, quality) {
+    if (quality === 'low') {
+      const cm = { blood:'#2a1010', rust:'#2a1a10', cracked:'#1a1e24', hazard:'#1a1a10', medtile:'#8a9aa8' };
+      g.fillStyle = cm[type] || '#15181d'; g.fillRect(x,y,w,h); return;
+    }
+    if (type === 'blood') {
+      g.fillStyle = '#1a0e0e'; g.fillRect(x,y,w,h);
+      const cnt = quality === 'high' ? 12 : 6;
+      for (let i = 0; i < cnt; i++) {
+        const px = x + hash2(i, 1) * w, py = y + hash2(i, 2) * h;
+        const r = 8 + hash2(i, 3) * 30;
+        g.fillStyle = 'rgba(120,10,10,' + (0.3 + hash2(i,4)*0.4).toFixed(2) + ')';
+        g.beginPath(); g.ellipse(px, py, r, r*0.7, hash2(i,5)*Math.PI, 0, Math.PI*2); g.fill();
+        g.fillStyle = 'rgba(80,5,5,0.5)';
+        g.beginPath(); g.ellipse(px, py, r*0.5, r*0.4, 0, 0, Math.PI*2); g.fill();
+      }
+      if (quality === 'high') {
+        g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1;
+        for (let py = y; py < y + h; py += 30) { g.beginPath(); g.moveTo(x, py); g.lineTo(x+w, py); g.stroke(); }
+      }
+    } else if (type === 'rust') {
+      g.fillStyle = '#1a1510'; g.fillRect(x,y,w,h);
+      for (let i = 0; i < 8; i++) {
+        const px = x + hash2(i,10)*w, py = y + hash2(i,11)*h;
+        g.fillStyle = 'rgba(120,60,20,' + (0.2 + hash2(i,12)*0.3).toFixed(2) + ')';
+        g.beginPath(); g.ellipse(px, py, 20+hash2(i,13)*40, 15+hash2(i,14)*30, hash2(i,15)*Math.PI, 0, Math.PI*2); g.fill();
+      }
+      g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 2;
+      for (let py = y + 50; py < y + h; py += 50) { g.beginPath(); g.moveTo(x, py); g.lineTo(x+w, py); g.stroke(); }
+    } else if (type === 'cracked') {
+      g.fillStyle = '#14181e'; g.fillRect(x,y,w,h);
+      g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 2;
+      for (let i = 0; i < 5; i++) {
+        let px = x + hash2(i,20)*w, py = y + hash2(i,21)*h;
+        g.beginPath(); g.moveTo(px, py);
+        for (let k = 0; k < 4; k++) { px += (hash2(i,22+k)-0.5)*80; py += (hash2(i,26+k)-0.5)*80; g.lineTo(px,py); }
+        g.stroke();
+      }
+      if (quality === 'high') {
+        g.fillStyle = 'rgba(100,0,0,0.15)';
+        for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x+hash2(i,30)*w, y+hash2(i,31)*h, 30, 20, 0, 0, Math.PI*2); g.fill(); }
+      }
+    } else if (type === 'hazard') {
+      g.fillStyle = '#1a1a10'; g.fillRect(x,y,w,h);
+      for (let px = x; px < x+w; px += 80) {
+        g.fillStyle = 'rgba(200,160,20,0.12)';
+        g.beginPath(); g.moveTo(px,y); g.lineTo(px+40,y); g.lineTo(px+20,y+h); g.lineTo(px-20,y+h); g.closePath(); g.fill();
+      }
+      g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1;
+      for (let py = y; py < y+h; py += 25) { g.beginPath(); g.moveTo(x,py); g.lineTo(x+w,py); g.stroke(); }
+    } else if (type === 'medtile') {
+      g.fillStyle = '#7a8a98'; g.fillRect(x,y,w,h);
+      g.strokeStyle = 'rgba(30,40,50,0.5)'; g.lineWidth = 2;
+      for (let px = x+50; px < x+w; px += 50) { g.beginPath(); g.moveTo(px,y); g.lineTo(px,y+h); g.stroke(); }
+      for (let py = y+50; py < y+h; py += 50) { g.beginPath(); g.moveTo(x,py); g.lineTo(x+w,py); g.stroke(); }
+      g.fillStyle = 'rgba(100,0,0,0.2)';
+      for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x+hash2(i,40)*w, y+hash2(i,41)*h, 25, 18, 0, 0, Math.PI*2); g.fill(); }
+    }
+  }
+  function drawFloorTexture(type, x, y, w, h) {
+    if (settings.texture === 'low') { drawFloorTextureOn(ctx, type, x, y, w, h, 'low'); return; }
+    const c = getFloorCanvas(type, w, h);
+    ctx.drawImage(c, x, y);
+  }
+
+  const corridorCache = new Map();
+  function getCorridorCanvas(w, h, dir) {
+    const quality = settings.texture;
+    const key = w + 'x' + h + '|' + dir + '|' + quality;
+    const cached = corridorCache.get(key);
+    if (cached) return cached;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
+    const g = c.getContext('2d');
+    drawCorridorFloorOn(g, 0, 0, c.width, c.height, dir, quality);
+    corridorCache.set(key, c); return c;
+  }
+  function drawCorridorFloorOn(g, x, y, w, h, dir, quality) {
+    g.fillStyle = '#14181e'; g.fillRect(x,y,w,h);
+    if (quality === 'low') return;
+    g.strokeStyle = 'rgba(200,160,20,0.25)'; g.lineWidth = 3; g.setLineDash([16,12]);
+    g.beginPath();
+    if (dir === 'h') { g.moveTo(x+4,y+h/2); g.lineTo(x+w-4,y+h/2); }
+    else { g.moveTo(x+w/2,y+4); g.lineTo(x+w/2,y+h-4); }
+    g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#1e242c';
+    if (dir === 'h') { g.fillRect(x,y,w,5); g.fillRect(x,y+h-5,w,5); }
+    else { g.fillRect(x,y,5,h); g.fillRect(x+w-5,y,5,h); }
+  }
+  function drawCorridorFloor(x, y, w, h, dir) {
+    if (settings.texture === 'low') { drawCorridorFloorOn(ctx, x, y, w, h, dir, 'low'); return; }
+    const c = getCorridorCanvas(w, h, dir);
+    ctx.drawImage(c, x, y);
+  }
+
+  function findSpawnPoint(existingSpawns) {
+    const m = GAME.map;
+    const rooms = shuffle(m.rooms.slice());
+    for (let ri = 0; ri < rooms.length; ri++) {
+      const room = rooms[ri];
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const x = room.x + 80 + Math.random() * (room.w - 160);
+        const y = room.y + 80 + Math.random() * (room.h - 160);
+        if (!canStand(x, y, PLAYER_RADIUS)) continue;
+        let ok = true;
+        for (let i = 0; i < existingSpawns.length; i++) {
+          if (Math.hypot(existingSpawns[i].x - x, existingSpawns[i].y - y) < 70) { ok = false; break; }
+        }
+        if (ok) return { x: x, y: y };
+      }
+    }
+    const g = GAME.graph;
+    if (g && g.nodes.length > 0) {
+      const n = g.nodes[Math.floor(Math.random() * g.nodes.length)];
+      return { x: n.x, y: n.y };
+    }
+    const room = m.rooms[0];
+    return { x: room.x + room.w / 2, y: room.y + room.h / 2 };
+  }
+
+  function generateWorld(difficulty, localId, onlinePlayers) {
+    difficulty = difficulty || 'normal';
+    GAME.difficulty = difficulty;
+    const count = onlinePlayers ? onlinePlayers.length : (difficulty === 'hard' ? 7 : 6);
+    const hunterCount = difficulty === 'hard' ? 2 : 1;
+
+    clearFloorCache(); corridorCache.clear();
+    GAME.map = buildMap();
+    GAME.graph = buildGraph();
+    losCache.clear();
+    GAME.spectateId = -1; GAME.nearestHiding = null;
+    GAME.abilityCooldowns = {}; GAME.hunterInfo = {}; GAME.crewInfo = {};
+    const m = GAME.map;
+
+    const players = [];
+    const nickPool = shuffle(NICKNAMES);
+    const nickEl = document.getElementById('nick');
+    const localNick = (nickEl && nickEl.value && nickEl.value.trim()) || 'Agent';
+    const spawns = [];
+
+    for (let i = 0; i < count; i++) {
+      const sp = findSpawnPoint(spawns);
+      spawns.push(sp);
+      let name = i === localId ? localNick : (nickPool[i] || ('Agent-' + (i+1)));
+      let color = i === localId ? SKINS[settings.skin] : SKINS[i % SKINS.length];
+      if (onlinePlayers && onlinePlayers[i]) name = onlinePlayers[i].name;
+      players.push({
+        id: i, name: name, x: sp.x, y: sp.y, color: color,
+        isBoris: false, isManieke: false,
+        alive: true, slowUntil: 0, stunUntil: 0,
+        angle: Math.random() * Math.PI * 2, isLocal: i === localId,
+        aiTarget: null, aiTimer: 0, killCooldown: 0, stepPhase: 0, dead: false,
+        path: null, pathIndex: 0, pathStartNode: -1, finalTarget: null,
+        lastX: sp.x, lastY: sp.y, stuckTimer: 0,
+        targetId: -1, lastKnownTargetX: 0, lastKnownTargetY: 0, searchTimer: 0,
+        hidden: false, hidingIn: null, hideTimer: 0, hideCooldownUntil: 0,
+        fartedUntil: 0,
+        sprintUntil: 0, sprintCooldownUntil: 0, sprintStartTime: 0,
+        speedUntil: 0, shieldUntil: 0, invisibleUntil: 0
+      });
+    }
+
+    // Проверка спавна
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
+      if (!canStand(p.x, p.y, PLAYER_RADIUS)) {
+        const g = GAME.graph;
+        if (g && g.nodes.length > 0) {
+          let best = 0, bestD = Infinity;
+          for (let k = 0; k < g.nodes.length; k++) {
+            const d = Math.hypot(g.nodes[k].x - p.x, g.nodes[k].y - p.y);
+            if (d < bestD) { bestD = d; best = k; }
+          }
+          p.x = g.nodes[best].x; p.y = g.nodes[best].y;
+        }
+      }
+    }
+
+    const hunterIndices = [];
+    const botIndices = [];
+    for (let i = 0; i < count; i++) { if (i !== localId) botIndices.push(i); }
+
+    const playerIsHunter = Math.random() < PLAYER_HUNTER_CHANCE;
+    if (playerIsHunter) {
+      hunterIndices.push(localId);
+      if (hunterCount > 1) {
+        const extra = shuffle(botIndices).slice(0, hunterCount - 1);
+        for (let i = 0; i < extra.length; i++) hunterIndices.push(extra[i]);
+      }
+    } else {
+      const chosen = shuffle(botIndices).slice(0, hunterCount);
+      for (let i = 0; i < chosen.length; i++) hunterIndices.push(chosen[i]);
+    }
+    const shuffledHunters = shuffle(hunterIndices);
+    const bi = shuffledHunters[0];
+    players[bi].isBoris = true; players[bi].name = 'БОРИС'; players[bi].color = '#5a1a1a';
+    GAME.borisId = bi;
+    if (hunterCount > 1 && shuffledHunters.length > 1) {
+      const mi = shuffledHunters[1];
+      players[mi].isManieke = true; players[mi].name = 'МАНЬЕКЕ'; players[mi].color = '#4a1a5a';
+      GAME.maniekeId = mi;
+    } else { GAME.maniekeId = -1; }
+    GAME.players = players;
+
+    const shampoos = [];
+    let attempts = 0;
+    while (shampoos.length < 22 && attempts < 400) {
+      attempts++;
+      const room = m.rooms[Math.floor(Math.random() * m.rooms.length)];
+      const x = room.x + 50 + Math.random() * (room.w - 100);
+      const y = room.y + 50 + Math.random() * (room.h - 100);
+      if (hitsStructure(x, y, 18)) continue;
+      shampoos.push({ x: x, y: y, active: true });
+    }
+    GAME.shampoos = shampoos;
+
+    GAME.timeLeft = 120; GAME.borisWait = 5; GAME.borisHunting = false;
+    GAME.particles = []; GAME.ended = false; GAME.winner = null;
+    GAME.playerId = localId; GAME.state = 'play'; GAME.gameTime = 0;
+
+    const local = players[localId];
+    GAME.camera.x = local.x - W / 2; GAME.camera.y = local.y - H / 2;
+    GAME.camera.tx = GAME.camera.x; GAME.camera.ty = GAME.camera.y;
+
+    hideAllScreens();
+    const hud = document.getElementById('hud');
+    if (hud) hud.style.display = 'flex';
+    const roleEl = document.getElementById('hudRole');
+    if (roleEl) {
+      const lp = players[localId];
+      if (lp.isBoris) { roleEl.textContent = 'РОЛЬ: БОРИС'; roleEl.className = 'chip role-boris'; }
+      else if (lp.isManieke) { roleEl.textContent = 'РОЛЬ: МАНЬЕКЕ'; roleEl.className = 'chip role-manieke'; }
+      else { roleEl.textContent = 'РОЛЬ: АГЕНТ'; roleEl.className = 'chip role-crew'; }
+    }
+    document.getElementById('hideBtn').style.display = 'none';
+    document.getElementById('exitHideBtn').style.display = 'none';
+    document.getElementById('spectateUI').classList.remove('visible');
+    document.getElementById('hudHideTimer').style.display = 'none';
+    document.getElementById('sprintBarWrap').style.display = 'block';
+  }
+
+  const input = { dx: 0, dy: 0, active: false };
+  let joyPointer = null, joyCenter = { x: 0, y: 0 };
+
+  function setupJoystick() {
+    const joystick = document.getElementById('joystick');
+    if (!joystick) return;
+    if (GAME.state !== 'play') { joystick.style.display = 'none'; return; }
+    joystick.style.display = 'block';
+    const rect = joystick.getBoundingClientRect();
+    joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+  function initJoystick() {
+    const joystick = document.getElementById('joystick');
+    const stick = document.getElementById('stick');
+    if (!joystick || !stick) return;
+    function updateStick(cx, cy) {
+      let dx = cx - joyCenter.x, dy = cy - joyCenter.y;
+      const max = 40; const len = Math.hypot(dx, dy);
+      if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+      stick.style.left = (36 + dx) + 'px'; stick.style.top = (36 + dy) + 'px';
+      input.dx = dx / max; input.dy = dy / max;
+      input.active = Math.hypot(input.dx, input.dy) > 0.1;
+    }
+    joystick.addEventListener('touchstart', function (e) {
+      e.preventDefault(); const t = e.changedTouches[0]; joyPointer = t.identifier; updateStick(t.clientX, t.clientY);
+    }, { passive: false });
+    joystick.addEventListener('touchmove', function (e) {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === joyPointer) updateStick(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+    joystick.addEventListener('touchend', function (e) {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === joyPointer) {
+          joyPointer = null; input.dx = 0; input.dy = 0; input.active = false;
+          stick.style.left = '36px'; stick.style.top = '36px';
+        }
+      }
+    }, { passive: false });
+    let mouseDown = false;
+    joystick.addEventListener('mousedown', function (e) { mouseDown = true; updateStick(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', function (e) { if (mouseDown) updateStick(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', function () {
+      if (mouseDown) { mouseDown = false; input.dx = 0; input.dy = 0; input.active = false; stick.style.left = '36px'; stick.style.top = '36px'; }
+    });
+  }
+  const keys = {};
+  window.addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; });
+  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+  function getInputVector() {
+    let dx = input.dx, dy = input.dy;
+    if (keys['a'] || keys['arrowleft']) dx = -1;
+    if (keys['d'] || keys['arrowright']) dx = 1;
+    if (keys['w'] || keys['arrowup']) dy = -1;
+    if (keys['s'] || keys['arrowdown']) dy = 1;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
+    return { dx: dx, dy: dy };
+  }
+
+  function switchSpectate(dir) {
+    const players = GAME.players;
+    const candidates = players.filter(function (p) { return p.alive && !p.dead && p.id !== GAME.playerId; });
+    if (candidates.length === 0) {
+      const anyAlive = players.filter(function (p) { return p.alive && !p.dead; });
+      if (anyAlive.length === 0) { GAME.spectateId = -1; return; }
+      GAME.spectateId = anyAlive[0].id; updateSpectateUI(); return;
+    }
+    let idx = candidates.findIndex(function (p) { return p.id === GAME.spectateId; });
+    if (idx === -1) idx = dir > 0 ? 0 : candidates.length - 1;
+    else idx = (idx + dir + candidates.length) % candidates.length;
+    GAME.spectateId = candidates[idx].id; updateSpectateUI();
+  }
+  function updateSpectateUI() {
+    const ui = document.getElementById('spectateUI');
+    const nameEl = document.getElementById('specName');
+    if (GAME.spectateId >= 0) {
+      const p = GAME.players.find(function (x) { return x.id === GAME.spectateId; });
+      if (p) {
+        let label = p.name;
+        if (p.isBoris) label += ' (БОРИС)';
+        else if (p.isManieke) label += ' (МАНЬЕКЕ)';
+        nameEl.textContent = label; ui.classList.add('visible'); return;
+      }
+    }
+    ui.classList.remove('visible');
+  }
+
+  function getAbilityCooldown(id) { return GAME.abilityCooldowns[id] || 0; }
+  function setAbilityCooldown(id, cd) { GAME.abilityCooldowns[id] = GAME.gameTime + cd; }
+  function useAbility(id) {
+    const local = GAME.players[GAME.playerId];
+    if (!local || !local.alive || local.dead) { toast('Ты мёртв', 1000); return; }
+    if (GAME.gameTime < getAbilityCooldown(id)) { toast('КД: ' + (getAbilityCooldown(id) - GAME.gameTime).toFixed(1) + 'с', 1000); return; }
+    const isH = isHunter(local);
+    const abilities = isH ? HUNTER_ABILITIES : CREW_ABILITIES;
+    const ab = abilities.find(function (a) { return a.id === id; });
+    if (!ab) return;
+    const owned = isH ? playerData.ownedHunter : playerData.ownedCrew;
+    if (!owned[id]) { toast('Купи способность в магазине', 1200); return; }
+    const now = GAME.gameTime;
+    if (id === 'h1') {
+      let target = null, best = Infinity;
+      GAME.players.forEach(function (p) { if (isHunter(p) || !p.alive || p.dead) return; const d = Math.hypot(p.x - local.x, p.y - local.y); if (d < best) { best = d; target = p; } });
+      if (target) { GAME.hunterInfo[target.id] = GAME.hunterInfo[target.id] || {}; GAME.hunterInfo[target.id].showUntil = now + 3; toast('Цель обнаружена на 3с', 1200); }
+      setAbilityCooldown(id, ab.cd);
+    } else if (id === 'h2') {
+      let target = null, best = Infinity;
+      GAME.players.forEach(function (p) { if (isHunter(p) || !p.alive || p.dead) return; const d = Math.hypot(p.x - local.x, p.y - local.y); if (d < best) { best = d; target = p; } });
+      if (target) {
+        GAME.crewInfo[target.id] = GAME.crewInfo[target.id] || {};
+        GAME.crewInfo[target.id].stunUntil = now + 3;
+        GAME.hunterInfo[target.id] = GAME.hunterInfo[target.id] || {};
+        GAME.hunterInfo[target.id].showUntil = now + 5;
+        toast('Цель оглушена на 3с', 1200);
+      }
+      setAbilityCooldown(id, ab.cd);
+    } else if (id === 'h3') {
+      GAME.players.forEach(function (p) {
+        if (isHunter(p) || !p.alive || p.dead) return;
+        GAME.crewInfo[p.id] = GAME.crewInfo[p.id] || {};
+        GAME.crewInfo[p.id].slowUntil = now + 5;
+      });
+      toast('Все выжившие замедлены', 1200);
+      setAbilityCooldown(id, ab.cd);
+    } else if (id === 'h4') {
+      GAME.hunterInfo[local.id] = GAME.hunterInfo[local.id] || {};
+      GAME.hunterInfo[local.id].invisibleUntil = now + 5;
+      toast('Невидимость 5с', 1200);
+      setAbilityCooldown(id, ab.cd);
+    } else if (id === 'h5') {
+      const crew = GAME.players.filter(function (p) { return !isHunter(p) && p.alive && !p.dead; });
+      if (crew.length > 0) {
+        const target = crew[Math.floor(Math.random() * crew.length)];
+        killPlayer(target, local);
+        toast('Цель уничтожена!', 1500);
+      }
+      setAbilityCooldown(id, ab.cd);
+    } else if (id === 'c1') {
+      const hunters = GAME.players.filter(function (p) { return isHunter(p) && p.alive && !p.dead; });
+      if (hunters.length > 0) {
+        const h = hunters[Math.floor(Math.random() * hunters.length)];
+        GAME.crewInfo[h.id] = GAME.crewInfo[h.id] || {};
+        GAME.crewInfo[h.id].showUntil = now + 5;
+        toast('Охотник обнаружен на 5с', 1200);
+      }
+      setAbilityCooldown(id, ab.cd);
+    } else if (id === 'c2') {
+      let target = null, best = Infinity;
+      GAME.players.forEach(function (p) { if (!isHunter(p) || !p.alive || p.dead) return; const d = Math.hypot(p.x - local.x, p.y - local.y); if (d < best) { best = d; target = p; } });
+      if (target) { GAME.hunterInfo[target.id] = GAME.hunterInfo[target.id] || {}; GAME.hunterInfo[target.id].stunUntil = now + 3; toast('Охотник оглушён на 3с', 1200); }
+      setAbilityCooldown(id, ab.cd);
+    } else if (id === 'c3') {
+      GAME.crewInfo[local.id] = GAME.crewInfo[local.id] || {};
+      GAME.crewInfo[local.id].shieldUntil = now + 7;
+      toast('Щит 7с', 1200);
+      setAbilityCooldown(id, ab.cd);
+    } else if (id === 'c4') {
+      let target = null, best = Infinity;
+      GAME.players.forEach(function (p) { if (!isHunter(p) || !p.alive || p.dead) return; const d = Math.hypot(p.x - local.x, p.y - local.y); if (d < best) { best = d; target = p; } });
+      if (target) {
+        GAME.hunterInfo[target.id] = GAME.hunterInfo[target.id] || {};
+        GAME.hunterInfo[target.id].stunUntil = now + 5;
+        GAME.hunterInfo[target.id].slowUntil = now + 5;
+        GAME.crewInfo[target.id] = GAME.crewInfo[target.id] || {};
+        GAME.crewInfo[target.id].showUntil = now + 5;
+        toast('Шок! Охотник оглушён 5с', 1500);
+      }
+      setAbilityCooldown(id, ab.cd);
+    } else if (id === 'c5') {
+      const hunters = GAME.players.filter(function (p) { return isHunter(p) && p.alive && !p.dead; });
+      if (GAME.difficulty === 'hard' && hunters.length > 0) {
+        const h = hunters[Math.floor(Math.random() * hunters.length)];
+        killPlayer(h, local);
+        toast('ЩЕЛЧОК! Охотник уничтожен!', 2500);
+      } else if (hunters.length > 0) {
+        const h = hunters[0];
+        GAME.hunterInfo[h.id] = GAME.hunterInfo[h.id] || {};
+        GAME.hunterInfo[h.id].stunUntil = now + 10;
+        GAME.crewInfo[local.id] = GAME.crewInfo[local.id] || {};
+        GAME.crewInfo[local.id].superSpeedUntil = now + 7;
+        toast('ЩЕЛЧОК! Охотник оглушён + супер-скорость!', 2500);
+      }
+      setAbilityCooldown(id, 9999);
+    }
+  }
+
+  function openShop() {
+    loadPlayerData();
+    document.getElementById('shopSkulls').textContent = playerData.skulls;
+    renderShop('hunter');
+    openScreen('shopScreen');
+  }
+  function renderShop(tab) {
+    const list = document.getElementById('shopList');
+    const abilities = tab === 'hunter' ? HUNTER_ABILITIES : CREW_ABILITIES;
+    const owned = tab === 'hunter' ? playerData.ownedHunter : playerData.ownedCrew;
+    document.getElementById('shopTabHunter').className = tab === 'hunter' ? 'active' : '';
+    document.getElementById('shopTabCrew').className = tab === 'crew' ? 'active' : '';
+    list.innerHTML = '';
+    abilities.forEach(function (ab) {
+      const div = document.createElement('div');
+      div.className = 'ability';
+      const isOwned = !!owned[ab.id];
+      const canBuy = !isOwned && playerData.skulls >= ab.price;
+      div.innerHTML = '<div><div class="name">' + ab.name + '</div><div class="desc">' + ab.desc + '</div></div>' +
+        '<div style="display:flex;align-items:center"><span class="price">💀 ' + ab.price + '</span>' +
+        '<button class="' + (isOwned ? 'owned' : '') + '" ' + (canBuy ? '' : 'disabled') + ' data-id="' + ab.id + '">' +
+        (isOwned ? 'КУПЛЕНО' : 'КУПИТЬ') + '</button></div>';
+      div.querySelector('button').onclick = function () {
+        if (isOwned || playerData.skulls < ab.price) return;
+        playerData.skulls -= ab.price;
+        owned[ab.id] = true;
+        savePlayerData();
+        document.getElementById('shopSkulls').textContent = playerData.skulls;
+        renderShop(tab);
+        toast('Куплено: ' + ab.name, 1200);
+      };
+      list.appendChild(div);
+    });
+  }
+
+  /* ---------- Локальная сеть через BroadcastChannel ---------- */
+  let lobbyChannel = null;
+  const LOBBY_CHANNEL_NAME = 'scp_boris_lobby_v2';
+  let peer = null, dataChannel = null, isHost = false;
+  let currentLobbyId = null;
+  let currentLobbyDifficulty = 'normal';
+  let lobbyHeartbeatTimer = null;
+  let lobbyList = {};
+  let lobbyCleanupTimer = null;
+
+  function initLobbyChannel() {
+    if (lobbyChannel) return;
+    try {
+      lobbyChannel = new BroadcastChannel(LOBBY_CHANNEL_NAME);
+      lobbyChannel.onmessage = handleLobbyMessage;
+    } catch(e) { toast('BroadcastChannel не поддерживается', 3000); }
+    clearInterval(lobbyCleanupTimer);
+    lobbyCleanupTimer = setInterval(function () {
+      const now = Date.now(); let changed = false;
+      for (const id in lobbyList) {
+        if (now - lobbyList[id].ts > 60000) { delete lobbyList[id]; changed = true; }
+      }
+      if (changed) renderLobbyList();
+    }, 5000);
+  }
+
+  function handleLobbyMessage(e) {
+    const msg = e.data;
+    if (!msg || !msg.type) return;
+    if (msg.type === 'lobby_announce') {
+      lobbyList[msg.id] = {
+        id: msg.id, host: msg.host, difficulty: msg.difficulty,
+        offer: msg.offer, ts: Date.now(),
+        playerCount: (msg.players || []).length
+      };
+      renderLobbyList();
+    }
+    if (msg.type === 'lobby_remove') { delete lobbyList[msg.id]; renderLobbyList(); }
+    if (msg.type === 'join_answer' && !isHost && currentLobbyId === msg.lobbyId) {
+      if (peer) peer.setRemoteDescription(new RTCSessionDescription(msg.answer)).catch(function(e){});
+    }
+    if (msg.type === 'ice_candidate') {
+      if (peer && msg.lobbyId === currentLobbyId) {
+        try { peer.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(function(){}); } catch(e){}
+      }
+    }
+    if (msg.type === 'start_game' && !isHost) {
+      applyStartGame(msg);
+    }
+  }
+
+  function applyStartGame(msg) {
+    GAME.difficulty = msg.difficulty || 'normal';
+    GAME.map = buildMap();
+    GAME.graph = buildGraph();
+    GAME.playerId = 1;
+    const players = msg.players || [];
+    const spawns = [];
+    GAME.players = players.map(function (p, i) {
+      const sp = findSpawnPoint(spawns);
+      spawns.push(sp);
+      return {
+        id: p.id, name: p.name, x: sp.x, y: sp.y,
+        color: SKINS[i % SKINS.length],
+        isBoris: p.isBoris || false, isManieke: p.isManieke || false,
+        alive: true, slowUntil: 0, stunUntil: 0,
+        angle: 0, isLocal: p.id === GAME.playerId,
+        aiTarget: null, aiTimer: 0, killCooldown: 0, stepPhase: 0, dead: false,
+        path: null, pathIndex: 0, pathStartNode: -1, finalTarget: null,
+        lastX: sp.x, lastY: sp.y, stuckTimer: 0,
+        targetId: -1, lastKnownTargetX: 0, lastKnownTargetY: 0, searchTimer: 0,
+        hidden: false, hidingIn: null, hideTimer: 0, hideCooldownUntil: 0, fartedUntil: 0,
+        sprintUntil: 0, sprintCooldownUntil: 0, sprintStartTime: 0,
+        speedUntil: 0, shieldUntil: 0, invisibleUntil: 0
+      };
+    });
+    GAME.borisId = msg.borisId !== undefined ? msg.borisId : null;
+    GAME.maniekeId = msg.maniekeId !== undefined ? msg.maniekeId : -1;
+    GAME.timeLeft = 120; GAME.borisWait = 5; GAME.borisHunting = false;
+    GAME.state = 'play'; GAME.gameTime = 0;
+    GAME.particles = []; GAME.ended = false; GAME.winner = null;
+    hideAllScreens();
+    document.getElementById('hud').style.display = 'flex';
+    setupJoystick();
+    startLoop();
+    toast('Игра началась!', 2000);
+  }
+
+  function announceLobby() {
+    if (!isHost || !currentLobbyId || !lobbyChannel) return;
+    lobbyChannel.postMessage({
+      type: 'lobby_announce', id: currentLobbyId,
+      host: document.getElementById('nick').value || 'Host',
+      difficulty: currentLobbyDifficulty,
+      offer: peer && peer.localDescription ? peer.localDescription : null,
+      players: GAME.lobbyPlayers.map(function (p) { return p.name; })
+    });
+  }
+
+  function renderLobbyList() {
+    const box = document.getElementById('lobbyList'); if (!box) return;
+    box.innerHTML = '';
+    const ids = Object.keys(lobbyList);
+    if (ids.length === 0) {
+      box.innerHTML = '<div style="color:#5a6a78;font-size:12px;padding:8px">Лобби не найдены. Попроси хоста создать лобби.</div>';
+      return;
+    }
+    ids.forEach(function (id) {
+      const l = lobbyList[id];
+      const div = document.createElement('div');
+      div.className = 'lobby';
+      div.innerHTML = '<div class="info">' + l.host + ' • ' + (l.difficulty === 'hard' ? 'Сложный' : 'Обычный') + ' • ' + l.playerCount + ' игр.</div>' +
+        '<button data-id="' + id + '">Присоединиться</button>';
+      div.querySelector('button').onclick = function () { joinLobbyById(id); };
+      box.appendChild(div);
+    });
+  }
+
+  function createLobby() {
+    if (peer) { toast('Лобби уже создано'); return; }
+    initLobbyChannel();
+    isHost = true;
+    currentLobbyId = 'lobby_' + Math.random().toString(36).slice(2, 10);
+    currentLobbyDifficulty = document.getElementById('lanDifficulty').value;
+    GAME.lobbyPlayers = [{ id: 0, name: document.getElementById('nick').value || 'Host', channel: null }];
+    peer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    dataChannel = peer.createDataChannel('game');
+    setupDataChannel();
+    peer.onicecandidate = function (e) {
+      if (e.candidate && lobbyChannel) lobbyChannel.postMessage({ type: 'ice_candidate', from: 'host', candidate: e.candidate, lobbyId: currentLobbyId });
+    };
+    peer.createOffer().then(function (o) { return peer.setLocalDescription(o); })
+      .then(function () { return waitIce(peer); })
+      .then(function () {
+        document.getElementById('lobbyPanel').style.display = 'block';
+        document.getElementById('lobbyCount').textContent = '1';
+        renderLobbyPlayers();
+        announceLobby();
+        clearInterval(lobbyHeartbeatTimer);
+        lobbyHeartbeatTimer = setInterval(announceLobby, 2000);
+        toast('Лобби создано. Ждём игроков…', 2000);
+      }).catch(function (e) { toast('Ошибка: ' + e.message); });
+  }
+
+  function waitIce(pc) {
+    return new Promise(function (resolve) {
+      if (pc.iceGatheringState === 'complete') { resolve(); return; }
+      const check = function () { if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', check); resolve(); } };
+      pc.addEventListener('icegatheringstatechange', check);
+      setTimeout(resolve, 4000);
+    });
+  }
+
+  function joinLobbyById(lobbyId) {
+    const lobby = lobbyList[lobbyId];
+    if (!lobby) { toast('Лобби не найдено'); return; }
+    if (!lobby.offer) { toast('Лобби не готово, попробуй ещё'); return; }
+    initLobbyChannel();
+    isHost = false;
+    currentLobbyId = lobbyId;
+    currentLobbyDifficulty = lobby.difficulty;
+    peer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    peer.ondatachannel = function (e) { dataChannel = e.channel; setupDataChannel(); };
+    peer.onicecandidate = function (e) {
+      if (e.candidate && lobbyChannel) lobbyChannel.postMessage({ type: 'ice_candidate', from: 'client', candidate: e.candidate, lobbyId: lobbyId });
+    };
+    peer.setRemoteDescription(new RTCSessionDescription(lobby.offer))
+      .then(function () { return peer.createAnswer(); })
+      .then(function (answer) { return peer.setLocalDescription(answer); })
+      .then(function () { return waitIce(peer); })
+      .then(function () {
+        lobbyChannel.postMessage({ type: 'join_answer', lobbyId: lobbyId, answer: peer.localDescription, name: document.getElementById('nick').value || 'Client' });
+        document.getElementById('joinStatus').textContent = 'Подключение…';
+      }).catch(function (e) { toast('Ошибка: ' + e.message); });
+  }
+
+  function renderLobbyPlayers() {
+    const box = document.getElementById('lobbyPlayers'); if (!box) return;
+    box.innerHTML = '';
+    GAME.lobbyPlayers.forEach(function (p) {
+      const d = document.createElement('div');
+      d.className = 'player';
+      d.textContent = p.name + (p.id === 0 ? ' (ХОСТ)' : '');
+      box.appendChild(d);
+    });
+    document.getElementById('lobbyCount').textContent = GAME.lobbyPlayers.length;
+    document.getElementById('btnStartLobby').disabled = GAME.lobbyPlayers.length < 2;
+    document.getElementById('lobbyHint').textContent = GAME.lobbyPlayers.length < 2 ? 'Нужно минимум 2 игрока' : 'Можно запускать!';
+  }
+
+  function setupDataChannel() {
+    dataChannel.onopen = function () {
+      toast('Соединение установлено!', 2000);
+      if (isHost) {
+        const newPlayer = { id: GAME.lobbyPlayers.length, name: 'Client-' + GAME.lobbyPlayers.length, channel: dataChannel };
+        GAME.lobbyPlayers.push(newPlayer);
+        renderLobbyPlayers();
+        announceLobby();
+        dataChannel.onmessage = function (e) {
+          try {
+            const m = JSON.parse(e.data);
+            if (m.type === 'hello') { newPlayer.name = m.name; renderLobbyPlayers(); }
+            if (m.type === 'local') {
+              const p = GAME.players.find(function (x) { return x.id === m.id; });
+              if (p) {
+                p.x = m.x; p.y = m.y; p.angle = m.angle;
+                if (m.hidden !== undefined) p.hidden = m.hidden;
+                if (m.hideTimer !== undefined) p.hideTimer = m.hideTimer;
+                if (m.hideCooldownUntil !== undefined) p.hideCooldownUntil = m.hideCooldownUntil;
+              }
+            }
+          } catch(err) {}
+        };
+      } else {
+        sendNet({ type: 'hello', name: document.getElementById('nick').value || 'Client' });
+        dataChannel.onmessage = function (e) { try { handleNet(JSON.parse(e.data)); } catch(err) {} };
+      }
+    };
+    dataChannel.onclose = function () { toast('Соединение потеряно'); };
+  }
+
+  function sendNet(obj) {
+    if (dataChannel && dataChannel.readyState === 'open') dataChannel.send(JSON.stringify(obj));
+  }
+
+  function handleNet(msg) {
+    if (msg.type === 'state') {
+      for (let i = 0; i < msg.players.length; i++) {
+        const up = msg.players[i];
+        const p = GAME.players.find(function (x) { return x.id === up.id; });
+        if (p) {
+          p.x = up.x; p.y = up.y; p.alive = up.alive; p.angle = up.angle;
+          p.slowUntil = up.slowUntil; p.stunUntil = up.stunUntil || 0;
+          if (up.hidden !== undefined) p.hidden = up.hidden;
+          if (up.hideTimer !== undefined) p.hideTimer = up.hideTimer;
+          if (up.hideCooldownUntil !== undefined) p.hideCooldownUntil = up.hideCooldownUntil;
+        }
+      }
+      GAME.timeLeft = msg.timeLeft; GAME.borisWait = msg.borisWait; GAME.borisHunting = msg.borisHunting;
+      if (msg.ended && !GAME.ended) endGame(msg.winner);
+    }
+  }
+
+  function setupNetSync() {
+    if (!isHost) return;
+    setInterval(function () {
+      if (GAME.state !== 'play') return;
+      const stateMsg = {
+        type: 'state',
+        players: GAME.players.map(function (p) {
+          return {
+            id: p.id, x: p.x, y: p.y, alive: p.alive, angle: p.angle,
+            slowUntil: p.slowUntil, stunUntil: p.stunUntil,
+            hidden: p.hidden, hideTimer: p.hideTimer, hideCooldownUntil: p.hideCooldownUntil
+          };
+        }),
+        timeLeft: GAME.timeLeft, borisWait: GAME.borisWait,
+        borisHunting: GAME.borisHunting, ended: GAME.ended, winner: GAME.winner
+      };
+      const msg = JSON.stringify(stateMsg);
+      for (let i = 1; i < GAME.lobbyPlayers.length; i++) {
+        const p = GAME.lobbyPlayers[i];
+        if (p.channel && p.channel.readyState === 'open') p.channel.send(msg);
+      }
+    }, 60);
+  }
+
+  function update(dt) {
+    if (GAME.state !== 'play') return;
+    GAME.gameTime += dt;
+    GAME.timeLeft -= dt;
+    if (GAME.timeLeft <= 0 && !GAME.ended) { GAME.timeLeft = 0; endGame('crew'); }
+    if (GAME.borisWait > 0) {
+      GAME.borisWait -= dt;
+      if (GAME.borisWait <= 0) { GAME.borisHunting = true; toast('Охотники пошли на охоту!', 2000); }
+    }
+    const players = GAME.players;
+    const local = players[GAME.playerId];
+    const boris = players[GAME.borisId];
+    const manieke = GAME.maniekeId >= 0 ? players[GAME.maniekeId] : null;
+
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
+      if (p.hidden) {
+        p.hideTimer -= dt;
+        if (p.hideTimer <= 0) {
+          exitHiding(p);
+          if (p.isLocal) {
+            toast('Охотник учуял тебя! Ты вылез из укрытия', 2000);
+            document.getElementById('exitHideBtn').style.display = 'none';
+            document.getElementById('hudHideTimer').style.display = 'none';
+          }
+        }
+      }
+    }
+
+    if (local && local.alive && !local.dead) {
+      if (!local.hidden) {
+        const v = getInputVector();
+        const ci = GAME.crewInfo[local.id] || {};
+        const hi = GAME.hunterInfo[local.id] || {};
+        if (GAME.gameTime < (local.stunUntil || 0)) {
+        } else if (v.dx !== 0 || v.dy !== 0) {
+          let speedMul = 1 + (settings.upSpeed || 0) * 0.05;
+          if (local.isBoris) speedMul *= BORIS_MULT;
+          else if (local.isManieke) speedMul *= MANIEKE_MULT;
+          if (GAME.gameTime < local.sprintUntil) speedMul *= SPRINT_MULT;
+          if (GAME.gameTime < (ci.superSpeedUntil || 0)) speedMul *= 2.5;
+          if (GAME.gameTime < (ci.slowUntil || 0)) speedMul *= 0.5;
+          if (GAME.gameTime < (hi.slowUntil || 0)) speedMul *= 0.25;
+          let sp = BASE_SPEED * speedMul;
+          if (GAME.gameTime < local.slowUntil) sp *= SLOW_MULT;
+          moveSmart(local, v.dx, v.dy, sp * dt);
+          local.angle = Math.atan2(v.dy, v.dx);
+          local.stepPhase += dt * 10;
+        }
+        const near = findNearbyHiding(local.x, local.y, HIDE_RANGE);
+        GAME.nearestHiding = near;
+        const hideBtn = document.getElementById('hideBtn');
+        if (near) {
+          hideBtn.style.display = 'block';
+          const cdLeft = local.hideCooldownUntil - GAME.gameTime;
+          if (cdLeft > 0) { hideBtn.classList.add('disabled'); hideBtn.textContent = '⏳ ' + cdLeft.toFixed(1) + 'с'; }
+          else { hideBtn.classList.remove('disabled'); hideBtn.textContent = '🚪 ЗАЛЕЗТЬ'; }
+        } else { hideBtn.style.display = 'none'; }
+      } else {
+        document.getElementById('hideBtn').style.display = 'none';
+        document.getElementById('exitHideBtn').style.display = 'block';
+      }
+    } else {
+      document.getElementById('hideBtn').style.display = 'none';
+      document.getElementById('exitHideBtn').style.display = 'none';
+    }
+
+    if (local && (!local.alive || local.dead)) { if (GAME.spectateId === -1) switchSpectate(1); }
+
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
+      if (p.isLocal || !p.alive || p.dead) continue;
+      if (isHunter(p)) updateHunterBot(p, dt, players, boris, manieke);
+      else updateCrewBot(p, dt, boris, manieke);
+    }
+
+    if (local && isHunter(local) && local.alive && !local.dead) {
+      const killRange = KILL_RANGE * (local.isManieke ? MANIEKE_KILL_MULT : 1);
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
+        if (p === local || !p.alive || p.dead) continue;
+        if (p.hidden) continue; if (isHunter(p)) continue;
+        const ci = GAME.crewInfo[p.id] || {};
+        if (GAME.gameTime < ci.shieldUntil) continue;
+        if (GAME.gameTime < (ci.invisibleUntil || 0)) continue;
+        const d = Math.hypot(p.x - local.x, p.y - local.y);
+        if (d < killRange) {
+          local.killCooldown -= dt;
+          if (local.killCooldown <= 0) {
+            if (local.isManieke) { spawnFartCloud(local.x, local.y, p.x, p.y); local.fartedUntil = GAME.gameTime + 0.5; }
+            killPlayer(p, local); local.killCooldown = 1.2;
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
+      if (!p.alive || p.dead || p.hidden) continue;
+      for (let j = 0; j < GAME.shampoos.length; j++) {
+        const s = GAME.shampoos[j];
+        if (!s.active) continue;
+        if (Math.hypot(p.x - s.x, p.y - s.y) < PLAYER_RADIUS + 14) {
+          s.active = false;
+          p.slowUntil = GAME.gameTime + SLOW_TIME;
+          if (p.isLocal) toast('Шампунь Деда Олега! Замедление', 1400);
+          spawnParticles(s.x, s.y, '#5a8a3a', 14);
+        }
+      }
+    }
+
+    for (let i = GAME.particles.length - 1; i >= 0; i--) {
+      const pt = GAME.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) GAME.particles.splice(i, 1);
+    }
+
+    if (!GAME.ended) {
+      const aliveCrew = players.filter(function (p) { return p.alive && !p.isBoris && !p.isManieke; }).length;
+      if (aliveCrew === 0) endGame('hunters');
+    }
+
+    updateCamera(dt);
+    updateHUD();
+  }
+
+  function spawnFartCloud(fx, fy, tx, ty) {
+    const dx = tx - fx, dy = ty - fy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return;
+    const steps = Math.max(3, Math.floor(dist / 30));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const px = fx + dx * t + (Math.random() - 0.5) * 20;
+      const py = fy + dy * t + (Math.random() - 0.5) * 20;
+      for (let k = 0; k < 3; k++) {
+        const ang = Math.random() * Math.PI * 2, sp = 20 + Math.random() * 60;
+        GAME.particles.push({ x: px, y: py, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 0.7 + Math.random() * 0.5, maxLife: 1.2, color: '#8bc34a', size: 6 + Math.random() * 8 });
+      }
+    }
+  }
+
+  function updateCrewBot(p, dt, boris, manieke) {
+    if (p.hidden) return;
+    const moved = Math.hypot(p.x - p.lastX, p.y - p.lastY);
+    if (moved < 1.5) p.stuckTimer += dt; else p.stuckTimer = 0;
+    p.lastX = p.x; p.lastY = p.y;
+    if (p.stuckTimer > 3.0) {
+      p.stuckTimer = 0; p.path = null; p.finalTarget = null; p.aiTimer = 0;
+      p.angle = p.angle + Math.PI + (Math.random() - 0.5) * 1.0;
+      const step = 30;
+      const nx = p.x + Math.cos(p.angle) * step, ny = p.y + Math.sin(p.angle) * step;
+      if (canStand(nx, ny, PLAYER_RADIUS)) { p.x = nx; p.y = ny; } else { unstuck(p); }
+    }
+    let seenHunter = null, seenHunterDist = Infinity;
+    if (GAME.borisHunting) {
+      if (boris && boris.alive && !boris.dead && crewCanSeeBoris(p, boris)) {
+        const d = Math.hypot(p.x - boris.x, p.y - boris.y);
+        if (d < seenHunterDist) { seenHunterDist = d; seenHunter = boris; }
+      }
+      if (manieke && manieke.alive && !manieke.dead && crewCanSeeBoris(p, manieke)) {
+        const d = Math.hypot(p.x - manieke.x, p.y - manieke.y);
+        if (d < seenHunterDist) { seenHunterDist = d; seenHunter = manieke; }
+      }
+    }
+    if (seenHunter) {
+      if (GAME.gameTime >= p.hideCooldownUntil) {
+        const hiding = findNearbyHiding(p.x, p.y, 400);
+        if (hiding) {
+          const hx = hiding.x + hiding.w / 2, hy = hiding.y + hiding.h / 2;
+          const d = Math.hypot(hx - p.x, hy - p.y);
+          if (d < HIDE_RANGE + 25) { hideInStructure(p, hiding); return; }
+          p.aiTimer -= dt;
+          if (!p.path || p.aiTimer <= 0 || !p.finalTarget || Math.hypot(p.finalTarget.x - hx, p.finalTarget.y - hy) > 40) {
+            setBotPath(p, hx, hy); p.aiTimer = 0.5;
+          }
+          let speed = BASE_SPEED * 0.95 * 1.15;
+          if (GAME.gameTime < p.slowUntil) speed *= SLOW_MULT;
+          if (p.path) { const ok = moveBotAlongPath(p, dt, speed); if (!ok) p.path = null; }
+          else { const dx = hx - p.x, dy = hy - p.y, dist = Math.hypot(dx, dy); if (dist > 1) { moveSmart(p, dx / dist, dy / dist, speed * dt); p.angle = Math.atan2(dy, dx); } }
+          return;
+        }
+      }
+      p.aiTimer -= dt;
+      if (!p.path || p.aiTimer <= 0) {
+        const g = GAME.graph;
+        if (g) {
+          let bestNode = -1, bestScore = -Infinity;
+          for (let i = 0; i < g.nodes.length; i++) {
+            const n = g.nodes[i];
+            const dH = Math.hypot(n.x - seenHunter.x, n.y - seenHunter.y);
+            const dM = Math.hypot(n.x - p.x, n.y - p.y);
+            if (dM > 900) continue;
+            const score = dH - dM * 0.3;
+            if (score > bestScore) { bestScore = score; bestNode = i; }
+          }
+          if (bestNode !== -1) { const n = g.nodes[bestNode]; setBotPath(p, n.x, n.y); p.aiTimer = 0.5; }
+        }
+      }
+      let speed = BASE_SPEED * 0.95 * 1.15;
+      if (GAME.gameTime < p.slowUntil) speed *= SLOW_MULT;
+      if (p.path) { const ok = moveBotAlongPath(p, dt, speed); if (!ok) p.path = null; }
+      else { const dx = p.x - seenHunter.x, dy = p.y - seenHunter.y, dist = Math.hypot(dx, dy); if (dist > 1) { moveSmart(p, dx / dist, dy / dist, speed * dt); p.angle = Math.atan2(dy, dx); } }
+      return;
+    }
+    p.aiTimer -= dt;
+    if (!p.path || p.aiTimer <= 0) {
+      const g = GAME.graph;
+      if (g) {
+        let targetNode = -1, tries = 0;
+        while (tries < 12) {
+          tries++;
+          const idx = Math.floor(Math.random() * g.nodes.length);
+          const n = g.nodes[idx];
+          const dist = Math.hypot(n.x - p.x, n.y - p.y);
+          if (dist > 150 && dist < 1000) { targetNode = idx; break; }
+        }
+        if (targetNode !== -1) { const n = g.nodes[targetNode]; setBotPath(p, n.x, n.y); p.aiTimer = 2 + Math.random() * 2; }
+        else p.aiTimer = 0.3;
+      }
+    }
+    let speed = BASE_SPEED * 0.95;
+    if (GAME.gameTime < p.slowUntil) speed *= SLOW_MULT;
+    if (p.path) { const ok = moveBotAlongPath(p, dt, speed); if (!ok) p.path = null; }
+    else moveSmart(p, Math.cos(p.angle), Math.sin(p.angle), speed * 0.5 * dt);
+  }
+
+  function updateHunterBot(b, dt, players, boris, manieke) {
+    if (!b.alive || b.dead) return;
+    if (!GAME.borisHunting) { b.angle += dt * 0.6; return; }
+    const isM = b.isManieke;
+    const speedMult = isM ? MANIEKE_MULT : BORIS_MULT;
+    const killRange = KILL_RANGE * (isM ? MANIEKE_KILL_MULT : 1);
+    const hi = GAME.hunterInfo[b.id] || {};
+    const moved = Math.hypot(b.x - b.lastX, b.y - b.lastY);
+    if (moved < 1.5) b.stuckTimer += dt; else b.stuckTimer = 0;
+    b.lastX = b.x; b.lastY = b.y;
+    if (b.stuckTimer > 1.0) { unstuck(b); b.stuckTimer = 0; b.aiTimer = 0; }
+    if (GAME.gameTime < (hi.stunUntil || 0)) return;
+    let visibleTargets = [];
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
+      if (p === b || !p.alive || p.dead) continue;
+      if (isHunter(p)) continue;
+      if (p.hidden) continue;
+      const ci = GAME.crewInfo[p.id] || {};
+      if (GAME.gameTime < ci.shieldUntil) continue;
+      if (GAME.gameTime < (ci.invisibleUntil || 0)) continue;
+      const dx = p.x - b.x, dy = p.y - b.y;
+      if (dx * dx + dy * dy > BORIS_VISION * BORIS_VISION) continue;
+      if (hunterCanSee(b, p)) visibleTargets.push(p);
+    }
+    b.aiTimer -= dt;
+    if (visibleTargets.length === 0) {
+      if (b.targetId >= 0 && b.searchTimer > 0) {
+        b.searchTimer -= dt;
+        const lx = b.lastKnownTargetX, ly = b.lastKnownTargetY;
+        const dx = lx - b.x, dy = ly - b.y, dist = Math.hypot(dx, dy);
+        if (dist > 30) {
+          if (!b.path || b.aiTimer <= 0) { setBotPath(b, lx, ly); b.aiTimer = 0.8; }
+          if (b.path) { let speed = BASE_SPEED * speedMult * 0.95; if (GAME.gameTime < b.slowUntil) speed *= SLOW_MULT; const ok = moveBotAlongPath(b, dt, speed); if (!ok) b.path = null; }
+          else moveSmart(b, dx, dy, BASE_SPEED * 0.7 * dt);
+          return;
+        }
+        b.searchTimer = 0; b.targetId = -1;
+      }
+      if (!b.path || b.aiTimer <= 0) {
+        const g = GAME.graph;
+        if (g) {
+          let targetNode = -1, tries = 0;
+          while (tries < 15) {
+            tries++;
+            const idx = Math.floor(Math.random() * g.nodes.length);
+            const n = g.nodes[idx];
+            const dist = Math.hypot(n.x - b.x, n.y - b.y);
+            if (dist > 200 && dist < 1400) { targetNode = idx; break; }
+          }
+          if (targetNode !== -1) { const n = g.nodes[targetNode]; setBotPath(b, n.x, n.y); b.aiTimer = 2 + Math.random() * 2; }
+          else b.aiTimer = 0.3;
+        }
+      }
+      if (b.path) { let speed = BASE_SPEED * speedMult * 0.95; if (GAME.gameTime < b.slowUntil) speed *= SLOW_MULT; const ok = moveBotAlongPath(b, dt, speed); if (!ok) b.path = null; }
+      else moveSmart(b, Math.cos(b.angle), Math.sin(b.angle), BASE_SPEED * 0.6 * dt);
+      return;
+    }
+    let target = visibleTargets[0], bestD = Math.hypot(target.x - b.x, target.y - b.y);
+    for (let i = 1; i < visibleTargets.length; i++) {
+      const t = visibleTargets[i], d = Math.hypot(t.x - b.x, t.y - b.y);
+      if (d < bestD) { bestD = d; target = t; }
+    }
+    if (b.targetId !== target.id) { b.targetId = target.id; b.path = null; b.aiTimer = 0; }
+    b.lastKnownTargetX = target.x; b.lastKnownTargetY = target.y; b.searchTimer = 3.0;
+    const dx = target.x - b.x, dy = target.y - b.y, dist = Math.hypot(dx, dy);
+    if (dist < killRange * 0.9) {
+      b.angle = Math.atan2(-dy, -dx);
+      b.killCooldown -= dt;
+      if (b.killCooldown <= 0) {
+        if (isM) { spawnFartCloud(b.x, b.y, target.x, target.y); b.fartedUntil = GAME.gameTime + 0.5; }
+        killPlayer(target, b); b.killCooldown = 1.5;
+      }
+      return;
+    }
+    if (hasLineOfSight(b.x, b.y, target.x, target.y)) {
+      const speed = BASE_SPEED * speedMult * (GAME.gameTime < b.slowUntil ? SLOW_MULT : 1);
+      moveSmart(b, dx, dy, Math.min(speed * dt, dist));
+      b.angle = Math.atan2(dy, dx); b.stepPhase += dt * 10; b.path = null;
+    } else {
+      if (!b.path || b.aiTimer <= 0) { setBotPath(b, target.x, target.y); b.aiTimer = 0.8; }
+      if (b.path) { const speed = BASE_SPEED * speedMult * (GAME.gameTime < b.slowUntil ? SLOW_MULT : 1); const ok = moveBotAlongPath(b, dt, speed); if (!ok) b.path = null; }
+      else { const speed = BASE_SPEED * speedMult * 0.7; moveSmart(b, dx, dy, speed * dt); }
+    }
+  }
+
+  function killPlayer(victim, killer) {
+    if (!victim.alive || victim.dead) return;
+    if (victim.hidden) return;
+    const ci = GAME.crewInfo[victim.id] || {};
+    if (GAME.gameTime < ci.shieldUntil) return;
+    victim.alive = false; victim.dead = true;
+    spawnParticles(victim.x, victim.y, '#5a0a0a', 24);
+    if (killer && killer.isManieke) spawnFartCloud(killer.x, killer.y, victim.x, victim.y);
+    if (victim.isLocal) {
+      const msg = (killer && killer.isManieke) ? 'Маньеке застрелил тебя пердежом!' : 'Ты заражён Борисом!';
+      toast(msg, 2500);
+      input.dx = 0; input.dy = 0; input.active = false;
+      const joystick = document.getElementById('joystick'); if (joystick) joystick.style.display = 'none';
+      document.getElementById('hideBtn').style.display = 'none';
+      document.getElementById('exitHideBtn').style.display = 'none';
+      document.getElementById('hudHideTimer').style.display = 'none';
+      GAME.spectateId = -1; switchSpectate(1);
+    }
+  }
+
+  function spawnParticles(x, y, color, count) {
+    const q = settings.effects === 'low' ? 0.4 : settings.effects === 'medium' ? 0.7 : 1;
+    const n = Math.floor(count * q);
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, sp = 30 + Math.random() * 120;
+      GAME.particles.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 0.5 + Math.random() * 0.6, maxLife: 1.1, color: color, size: 2 + Math.random() * 4 });
+    }
+  }
+
+  function updateHUD() {
+    const t = Math.max(0, GAME.timeLeft);
+    const mm = Math.floor(t / 60), ss = Math.floor(t % 60);
+    const timerEl = document.getElementById('hudTimer');
+    if (timerEl) timerEl.textContent = String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+    const local = GAME.players[GAME.playerId];
+    const status = document.getElementById('hudStatus');
+    if (!status || !local) return;
+    if (!local.alive) status.textContent = 'МЁРТВ';
+    else if (local.hidden) status.textContent = 'В ШКАФУ';
+    else if (local.isBoris) status.textContent = GAME.borisHunting ? 'ОХОТА' : 'ОЖИДАНИЕ';
+    else if (local.isManieke) status.textContent = GAME.borisHunting ? 'ОХОТА' : 'ОЖИДАНИЕ';
+    else status.textContent = 'ВЫЖИВАНИЕ';
+    document.getElementById('hudSkulls').textContent = '💀 ' + playerData.skulls;
+    const hideTimerEl = document.getElementById('hudHideTimer');
+    const hideValueEl = document.getElementById('hideTimerValue');
+    if (local && local.hidden && local.hideTimer > 0) {
+      hideTimerEl.style.display = 'flex';
+      hideValueEl.textContent = local.hideTimer.toFixed(1);
+      if (local.hideTimer <= 3) hideTimerEl.classList.add('urgent');
+      else hideTimerEl.classList.remove('urgent');
+    } else { hideTimerEl.style.display = 'none'; hideTimerEl.classList.remove('urgent'); }
+    const sbWrap = document.getElementById('sprintBarWrap');
+    const sb = document.getElementById('sprintBar');
+    if (local && local.alive && !local.hidden) {
+      sbWrap.style.display = 'block';
+      if (GAME.gameTime < local.sprintUntil) {
+        const left = (local.sprintUntil - GAME.gameTime) / SPRINT_TIME;
+        sb.style.width = (left * 100) + '%'; sb.className = '';
+      } else {
+        const cdLeft = local.sprintCooldownUntil - GAME.gameTime;
+        if (cdLeft > 0) { sb.style.width = ((1 - cdLeft / SPRINT_COOLDOWN) * 100) + '%'; sb.className = 'cd'; }
+        else { sb.style.width = '100%'; sb.className = ''; }
+      }
+    } else { sbWrap.style.display = 'none'; }
+  }
+
+  function drawLamp(lamp, sx, sy) {
+    if (settings.effects === 'low') return;
+    const flick = Math.sin(GAME.gameTime * 3 + lamp.flicker) > 0.7 ? 0.4 : 1;
+    const alpha = 0.13 * flick;
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, lamp.r);
+    g.addColorStop(0, 'rgba(180,140,80,' + alpha.toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(180,140,80,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, lamp.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(200,160,100,' + (0.6 * flick).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,200,' + (0.9 * flick).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawStructure(s, sx, sy) {
+    const x = sx, y = sy, w = s.w, h = s.h;
+    if (settings.shadows === 'on') {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.beginPath(); ctx.ellipse(x + w / 2 + 3, y + h + 4, w * 0.55, 6, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    if (s.type === 'crate') {
+      const topH = 10;
+      ctx.fillStyle = '#2a1a0a'; ctx.fillRect(x, y + h, w, 4);
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, '#4a3520'); grad.addColorStop(1, '#2a1e0e');
+      ctx.fillStyle = grad; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#5a4030';
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w * 0.08, y - topH); ctx.lineTo(x + w * 0.92, y - topH); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#1a0e04'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+      ctx.beginPath(); ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + w - 4, y + h - 4); ctx.moveTo(x + w - 4, y + 4); ctx.lineTo(x + 4, y + h - 4); ctx.stroke();
+    } else if (s.type === 'table') {
+      ctx.fillStyle = '#1a0e04'; ctx.fillRect(x + 6, y + h - 2, 8, 8); ctx.fillRect(x + w - 14, y + h - 2, 8, 8);
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, '#3a2a1a'); grad.addColorStop(1, '#2a1a0a');
+      ctx.fillStyle = grad; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 6); else ctx.rect(x, y, w, h); ctx.fill();
+      ctx.fillStyle = '#4a3520'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 4); else ctx.rect(x + 4, y + 4, w - 8, h - 8); ctx.fill();
+      ctx.strokeStyle = '#0a0600'; ctx.lineWidth = 2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 6); else ctx.rect(x, y, w, h); ctx.stroke();
+      ctx.fillStyle = 'rgba(80,10,10,0.4)';
+      ctx.beginPath(); ctx.ellipse(x + w * 0.4, y + h * 0.6, w * 0.15, h * 0.15, 0.3, 0, Math.PI * 2); ctx.fill();
+    } else if (s.type === 'console') {
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, '#2a3a4a'); grad.addColorStop(1, '#1a2530');
+      ctx.fillStyle = grad; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 8); else ctx.rect(x, y, w, h); ctx.fill();
+      const flick = Math.sin(GAME.gameTime * 4 + x * 0.1) > 0.8 ? 0.4 : 1;
+      ctx.globalAlpha = 0.7 + 0.2 * flick;
+      ctx.fillStyle = '#6a8a4a';
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x + 8, y + 8, w - 16, h * 0.42, 4); else ctx.rect(x + 8, y + 8, w - 16, h * 0.42); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#8a2a2a'; ctx.beginPath(); ctx.arc(x + 14, y + h - 14, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a6a2a'; ctx.beginPath(); ctx.arc(x + 28, y + h - 14, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2a4a6a'; ctx.beginPath(); ctx.arc(x + 42, y + h - 14, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3a4a5a'; ctx.lineWidth = 2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 8); else ctx.rect(x, y, w, h); ctx.stroke();
+    } else if (s.type === 'bed') {
+      ctx.fillStyle = '#2a1e0e'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - 2, y - 2, w + 4, h + 4, 10); else ctx.rect(x - 2, y - 2, w + 4, h + 4); ctx.fill();
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, '#4a4a4a'); grad.addColorStop(1, '#2a2a2a');
+      ctx.fillStyle = grad; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 8); else ctx.rect(x, y, w, h); ctx.fill();
+      ctx.fillStyle = '#2a3a4a'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y + h * 0.25, w, h * 0.75, 6); else ctx.rect(x, y + h * 0.25, w, h * 0.75); ctx.fill();
+      ctx.fillStyle = 'rgba(90,10,10,0.5)';
+      ctx.beginPath(); ctx.ellipse(x + w * 0.6, y + h * 0.65, w * 0.2, h * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x + 8, y + 6, w - 16, h * 0.2, 6); else ctx.rect(x + 8, y + 6, w - 16, h * 0.2); ctx.fill();
+      ctx.strokeStyle = '#0a0600'; ctx.lineWidth = 2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 8); else ctx.rect(x, y, w, h); ctx.stroke();
+    } else if (s.type === 'barrel') {
+      const cx = x + w / 2, cy = y + h / 2, rx = w / 2, ry = h / 2;
+      const grad = ctx.createLinearGradient(x, y, x + w, y);
+      grad.addColorStop(0, '#2a1e0e'); grad.addColorStop(0.5, '#4a3520'); grad.addColorStop(1, '#2a1e0e');
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.ellipse(cx, y + 6, rx - 4, ry * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0a0600'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cx, y + h * 0.35, rx - 2, ry * 0.18, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx, y + h * 0.65, rx - 2, ry * 0.18, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#5a2a2a'; ctx.fillRect(x + 4, y + h * 0.45, w - 8, 6);
+      ctx.strokeStyle = '#0a0600'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (s.type === 'locker') {
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, '#4a5a6a'); grad.addColorStop(1, '#2a3540');
+      ctx.fillStyle = grad; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x + w - 6, y, 6, h);
+      ctx.fillStyle = '#5a6a7a'; ctx.fillRect(x, y, w, 6);
+      const mid = x + w / 2;
+      ctx.strokeStyle = '#1a2530'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(mid, y + 8); ctx.lineTo(mid, y + h - 8); ctx.stroke();
+      ctx.fillStyle = '#8a7a3a';
+      ctx.beginPath(); ctx.arc(mid - 8, y + h / 2, 4, 0, Math.PI * 2); ctx.arc(mid + 8, y + h / 2, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(90,10,10,0.4)';
+      ctx.beginPath(); ctx.ellipse(x + w * 0.3, y + h * 0.7, 8, 12, 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath(); ctx.moveTo(x + 8, y + 14 + i * 6); ctx.lineTo(mid - 6, y + 14 + i * 6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mid + 6, y + 14 + i * 6); ctx.lineTo(x + w - 8, y + 14 + i * 6); ctx.stroke();
+      }
+      ctx.strokeStyle = '#1a2530'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+    }
+  }
+
+  function drawShampoo(sx, sy, r) {
+    if (settings.effects !== 'low') {
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 2.5);
+      g.addColorStop(0, 'rgba(90,138,58,0.55)'); g.addColorStop(1, 'rgba(90,138,58,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r * 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+    if (settings.shadows === 'on') {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(sx, sy + r * 1.2, r * 0.9, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    const grad = ctx.createLinearGradient(sx - r * 0.6, sy, sx + r * 0.6, sy);
+    grad.addColorStop(0, '#3a5a2a'); grad.addColorStop(0.35, '#8aaa5a'); grad.addColorStop(0.65, '#5a8a3a'); grad.addColorStop(1, '#2a4a1a');
+    ctx.fillStyle = grad; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(sx - r * 0.6, sy - r, r * 1.2, r * 2, r * 0.3); else ctx.rect(sx - r * 0.6, sy - r, r * 1.2, r * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1a2a0e'; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(sx - r * 0.35, sy - r * 1.2, r * 0.7, r * 0.35, 3); else ctx.rect(sx - r * 0.35, sy - r * 1.2, r * 0.7, r * 0.35);
+    ctx.fill();
+    ctx.fillStyle = '#c8d0d8'; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(sx - r * 0.5, sy - r * 0.3, r * 1.0, r * 0.65, 3); else ctx.rect(sx - r * 0.5, sy - r * 0.3, r * 1.0, r * 0.65);
+    ctx.fill();
+  }
+
+  function drawHuman(x, y, p) {
+    const bob = Math.sin(p.stepPhase) * 2;
+    const r = 14, bodyW = 22, bodyH = 26;
+    if (settings.shadows === 'on') {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(x, y + bodyH + 6, bodyW * 0.75, 7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = shade(p.color, -40);
+    const legOff = Math.sin(p.stepPhase) * 4;
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x - 9, y + 10, 7, 14 + legOff * 0.3, 3); ctx.roundRect(x + 2, y + 10, 7, 14 - legOff * 0.3, 3); }
+    else { ctx.rect(x - 9, y + 10, 7, 14); ctx.rect(x + 2, y + 10, 7, 14); }
+    ctx.fill();
+    const bodyGrad = ctx.createLinearGradient(x - bodyW / 2, y, x + bodyW / 2, y + bodyH);
+    bodyGrad.addColorStop(0, shade(p.color, 30)); bodyGrad.addColorStop(0.5, p.color); bodyGrad.addColorStop(1, shade(p.color, -35));
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - bodyW / 2, y - bodyH / 2 + bob, bodyW, bodyH, 6); else ctx.rect(x - bodyW / 2, y - bodyH / 2 + bob, bodyW, bodyH); ctx.fill();
+    ctx.fillStyle = '#c8d0d8'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('SCP', x, y + 2 + bob);
+    ctx.fillStyle = shade(p.color, -40);
+    const armSwing = Math.sin(p.stepPhase) * 5;
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x - bodyW / 2 - 6, y - 6 + bob + armSwing, 6, 18, 3); ctx.roundRect(x + bodyW / 2, y - 6 + bob - armSwing, 6, 18, 3); }
+    else { ctx.rect(x - bodyW / 2 - 6, y - 6 + bob + armSwing, 6, 18); ctx.rect(x + bodyW / 2, y - 6 + bob - armSwing, 6, 18); }
+    ctx.fill();
+    const headX = x, headY = y - bodyH / 2 - r * 0.6 + bob;
+    const headGrad = ctx.createRadialGradient(headX - 4, headY - 5, 2, headX, headY, r * 1.1);
+    headGrad.addColorStop(0, '#c8b8a0'); headGrad.addColorStop(1, '#8a7a60');
+    ctx.fillStyle = headGrad; ctx.beginPath(); ctx.arc(headX, headY, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath(); ctx.arc(headX, headY - r * 0.3, r, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a3a4a';
+    ctx.fillRect(headX - r * 0.7, headY - r * 0.3, r * 1.4, r * 0.4);
+    ctx.fillStyle = '#0a0a0a'; ctx.beginPath(); ctx.arc(headX - 4, headY + 1, 2.5, 0, Math.PI * 2); ctx.arc(headX + 4, headY + 1, 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawBoris(x, y, p) {
+    const bob = Math.sin(p.stepPhase) * 2;
+    const r = 16, bodyW = 42, bodyH = 40;
+    if (settings.shadows === 'on') {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.ellipse(x, y + bodyH / 2 + 8, bodyW * 0.75, 9, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#2a1010';
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x - 14, y + bodyH / 2 - 4, 12, 14, 5); ctx.roundRect(x + 2, y + bodyH / 2 - 4, 12, 14, 5); }
+    else { ctx.rect(x - 14, y + bodyH / 2 - 4, 12, 14); ctx.rect(x + 2, y + bodyH / 2 - 4, 12, 14); }
+    ctx.fill();
+    const bellyGrad = ctx.createRadialGradient(x - bodyW * 0.2, y - bodyH * 0.2 + bob, 4, x, y + bob, bodyW * 0.6);
+    bellyGrad.addColorStop(0, '#6a2a1a'); bellyGrad.addColorStop(0.4, '#4a1a1a'); bellyGrad.addColorStop(1, '#2a0a0a');
+    ctx.fillStyle = bellyGrad; ctx.beginPath(); ctx.ellipse(x, y + bob, bodyW / 2, bodyH / 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c8b8a0'; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const ry = y - bodyH * 0.25 + i * 7 + bob;
+      ctx.beginPath(); ctx.moveTo(x - bodyW * 0.35, ry); ctx.quadraticCurveTo(x - bodyW * 0.15, ry + 3, x - bodyW * 0.05, ry); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + bodyW * 0.05, ry); ctx.quadraticCurveTo(x + bodyW * 0.15, ry + 3, x + bodyW * 0.35, ry); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(120,10,10,0.7)';
+    ctx.beginPath(); ctx.ellipse(x + bodyW * 0.15, y + bodyH * 0.15 + bob, 6, 4, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - bodyW * 0.15, y + bodyH * 0.25 + bob, 5, 3, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(10,5,0,0.7)';
+    ctx.beginPath(); ctx.ellipse(x - bodyW * 0.25, y + bob, 8, 6, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + bodyW * 0.25, y - bodyH * 0.1 + bob, 7, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4a1a1a';
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x - bodyW / 2 - 8, y - 6 + bob, 10, 22, 5); ctx.roundRect(x + bodyW / 2 - 2, y - 6 + bob, 10, 22, 5); }
+    else { ctx.rect(x - bodyW / 2 - 8, y - 6 + bob, 10, 22); ctx.rect(x + bodyW / 2 - 2, y - 6 + bob, 10, 22); }
+    ctx.fill();
+    const headX = x, headY = y - bodyH / 2 - r * 0.5 + bob;
+    const headGrad = ctx.createRadialGradient(headX - 4, headY - 5, 2, headX, headY, r * 1.15);
+    headGrad.addColorStop(0, '#8a6a5a'); headGrad.addColorStop(1, '#4a2a1a');
+    ctx.fillStyle = headGrad; ctx.beginPath(); ctx.arc(headX, headY, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a0a00';
+    ctx.beginPath(); ctx.arc(headX, headY - r * 0.15, r, Math.PI * 0.1, Math.PI * 0.9); ctx.fill();
+    ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.arc(headX - 6, headY - r * 0.1, 3, 0, Math.PI * 2); ctx.arc(headX + 6, headY - r * 0.1, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffaa00'; ctx.beginPath(); ctx.arc(headX - 6, headY - r * 0.1, 1.5, 0, Math.PI * 2); ctx.arc(headX + 6, headY - r * 0.1, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0a0000'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(headX - 10, headY - r * 0.5); ctx.lineTo(headX - 3, headY - r * 0.35); ctx.moveTo(headX + 10, headY - r * 0.5); ctx.lineTo(headX + 3, headY - r * 0.35); ctx.stroke();
+    ctx.strokeStyle = '#3a0a0a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(headX, headY + 8, 4, 1.1 * Math.PI, 1.9 * Math.PI); ctx.stroke();
+    ctx.fillStyle = 'rgba(120,10,10,0.6)'; ctx.beginPath(); ctx.ellipse(headX, headY + 10, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+    if (settings.effects !== 'low') {
+      for (let i = 0; i < 6; i++) {
+        const a = GAME.gameTime * 1.5 + i * Math.PI * 2 / 6;
+        const rr = 28 + Math.sin(GAME.gameTime * 3 + i) * 7;
+        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr - 4;
+        const pSize = 4 + Math.sin(GAME.gameTime * 4 + i) * 1.5;
+        ctx.fillStyle = 'rgba(100,200,120,0.6)'; ctx.beginPath(); ctx.arc(px, py, pSize, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const hi = GAME.hunterInfo[p.id];
+    if (hi && GAME.gameTime < (hi.invisibleUntil || 0)) ctx.globalAlpha = 0.3;
+    ctx.globalAlpha = 1;
+  }
+
+  function drawManieke(x, y, p) {
+    const bob = Math.sin(p.stepPhase) * 2;
+    const r = 15, bodyW = 30, bodyH = 34;
+    if (settings.shadows === 'on') {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.ellipse(x, y + bodyH / 2 + 7, bodyW * 0.7, 8, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#1a0a1a';
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x - 11, y + bodyH / 2 - 4, 10, 12, 4); ctx.roundRect(x + 1, y + bodyH / 2 - 4, 10, 12, 4); }
+    else { ctx.rect(x - 11, y + bodyH / 2 - 4, 10, 12); ctx.rect(x + 1, y + bodyH / 2 - 4, 10, 12); }
+    ctx.fill();
+    const bodyGrad = ctx.createLinearGradient(x - bodyW / 2, y, x + bodyW / 2, y + bodyH);
+    bodyGrad.addColorStop(0, '#6a3a6a'); bodyGrad.addColorStop(0.5, '#4a1a4a'); bodyGrad.addColorStop(1, '#2a0a2a');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - bodyW / 2, y - bodyH / 2 + bob, bodyW, bodyH, 8); else ctx.rect(x - bodyW / 2, y - bodyH / 2 + bob, bodyW, bodyH); ctx.fill();
+    ctx.strokeStyle = '#c8b8a0'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) {
+      const ry = y - bodyH * 0.2 + i * 6 + bob;
+      ctx.beginPath(); ctx.moveTo(x - bodyW * 0.35, ry); ctx.lineTo(x - bodyW * 0.05, ry); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + bodyW * 0.05, ry); ctx.lineTo(x + bodyW * 0.35, ry); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(90,10,10,0.6)';
+    ctx.beginPath(); ctx.ellipse(x + bodyW * 0.15, y + bodyH * 0.15 + bob, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+    const handAngle = p.angle;
+    const handX = x + Math.cos(handAngle) * 22, handY = y + Math.sin(handAngle) * 22 - 2;
+    ctx.save(); ctx.translate(handX, handY); ctx.rotate(handAngle);
+    ctx.fillStyle = '#2a2a2a'; ctx.fillRect(-4, -5, 26, 10);
+    ctx.fillStyle = '#0a0a0a'; ctx.beginPath(); ctx.arc(22, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5a8a3a'; ctx.beginPath(); ctx.arc(22, 0, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a0a0a'; ctx.fillRect(-8, -2, 8, 14);
+    ctx.restore();
+    const headX = x, headY = y - bodyH / 2 - r * 0.5 + bob;
+    const headGrad = ctx.createRadialGradient(headX - 4, headY - 5, 2, headX, headY, r * 1.15);
+    headGrad.addColorStop(0, '#8a7a70'); headGrad.addColorStop(1, '#4a3a2a');
+    ctx.fillStyle = headGrad; ctx.beginPath(); ctx.arc(headX, headY, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a0a1a';
+    ctx.beginPath(); ctx.arc(headX, headY - r * 0.25, r * 1.1, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.arc(headX - 5, headY + 1, 2.5, 0, Math.PI * 2); ctx.arc(headX + 5, headY + 1, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.beginPath(); ctx.ellipse(headX + 6, headY - 4, 5, 4, 0.3, 0, Math.PI * 2); ctx.fill();
+    if (settings.effects !== 'low') {
+      for (let i = 0; i < 4; i++) {
+        const a = GAME.gameTime * 1.5 + i * Math.PI * 2 / 4;
+        const rr = 22 + Math.sin(GAME.gameTime * 3 + i) * 5;
+        ctx.fillStyle = 'rgba(139,195,74,0.5)';
+        ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (p.fartedUntil > GAME.gameTime) {
+      const since = 0.5 - (p.fartedUntil - GAME.gameTime);
+      const alpha = Math.max(0, 1 - since * 2);
+      for (let i = 0; i < 8; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const rr = 20 + Math.random() * 30 + since * 60;
+        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, 18);
+        g.addColorStop(0, 'rgba(139,195,74,' + (alpha * 0.7).toFixed(2) + ')');
+        g.addColorStop(1, 'rgba(139,195,74,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 18, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  function drawFog(local) {
+    if (!local) return;
+    fogCtx.clearRect(0, 0, W, H);
+    fogCtx.fillStyle = 'rgba(2, 4, 8, 0.92)';
+    fogCtx.fillRect(0, 0, W, H);
+    const sp = worldToScreen(local.x, local.y);
+    fogCtx.globalCompositeOperation = 'destination-out';
+    const g = fogCtx.createRadialGradient(sp.x, sp.y, PLAYER_VISION * 0.55, sp.x, sp.y, PLAYER_VISION);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.75, 'rgba(0,0,0,0.95)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    fogCtx.fillStyle = g; fogCtx.beginPath(); fogCtx.arc(sp.x, sp.y, PLAYER_VISION, 0, Math.PI * 2); fogCtx.fill();
+    fogCtx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(fogCanvas, 0, 0);
+  }
+
+  function renderMinimap() {
+    const m = GAME.map; if (!m) return;
+    const mw = 160, mh = 120;
+    miniCtx.clearRect(0, 0, mw, mh);
+    miniCtx.fillStyle = 'rgba(5, 8, 12, 0.9)';
+    miniCtx.fillRect(0, 0, mw, mh);
+    const scaleX = mw / m.vw, scaleY = mh / m.vh;
+    miniCtx.fillStyle = 'rgba(60, 80, 100, 0.5)';
+    for (let i = 0; i < m.rooms.length; i++) {
+      const r = m.rooms[i];
+      miniCtx.fillRect(r.x * scaleX, r.y * scaleY, r.w * scaleX, r.h * scaleY);
+    }
+    miniCtx.fillStyle = 'rgba(40, 55, 70, 0.4)';
+    for (let i = 0; i < m.corridors.length; i++) {
+      const c = m.corridors[i];
+      miniCtx.fillRect(c.x * scaleX, c.y * scaleY, c.w * scaleX, c.h * scaleY);
+    }
+    miniCtx.strokeStyle = 'rgba(80, 100, 120, 0.3)';
+    miniCtx.lineWidth = 1;
+    miniCtx.strokeRect(0, 0, mw, mh);
+
+    const local = GAME.players[GAME.playerId];
+    if (!local) return;
+    const localIsHunter = isHunter(local);
+
+    for (let i = 0; i < GAME.players.length; i++) {
+      const p = GAME.players[i];
+      if (!p.alive || p.dead) continue;
+      const px = p.x * scaleX, py = p.y * scaleY;
+      if (p.isLocal) {
+        miniCtx.fillStyle = '#3aff6a';
+        miniCtx.beginPath();
+        miniCtx.moveTo(px, py - 5); miniCtx.lineTo(px + 4, py + 3); miniCtx.lineTo(px - 4, py + 3);
+        miniCtx.closePath(); miniCtx.fill();
+        continue;
+      }
+      const pIsHunter = isHunter(p);
+      if (pIsHunter !== localIsHunter) {
+        if (localIsHunter) {
+          const hi = GAME.hunterInfo[p.id] || {};
+          if (GAME.gameTime < (hi.showUntil || 0)) {
+            miniCtx.fillStyle = '#3a8aff';
+            miniCtx.beginPath(); miniCtx.arc(px, py, 2.5, 0, Math.PI * 2); miniCtx.fill();
+          }
+        } else {
+          const ci = GAME.crewInfo[p.id] || {};
+          if (GAME.gameTime < (ci.showUntil || 0)) {
+            miniCtx.fillStyle = '#ff3a3a';
+            miniCtx.beginPath(); miniCtx.arc(px, py, 3, 0, Math.PI * 2); miniCtx.fill();
+          }
+        }
+        continue;
+      }
+      if (pIsHunter) {
+        miniCtx.fillStyle = '#ff3a3a';
+        miniCtx.beginPath(); miniCtx.arc(px, py, 3, 0, Math.PI * 2); miniCtx.fill();
+      } else {
+        miniCtx.fillStyle = '#3a8aff';
+        miniCtx.beginPath(); miniCtx.arc(px, py, 2.5, 0, Math.PI * 2); miniCtx.fill();
+      }
+    }
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(miniCanvas, W * DPR - mw * DPR - 12 * DPR, 12 * DPR, mw * DPR, mh * DPR);
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#02040a'; ctx.fillRect(0, 0, W, H);
+    if (GAME.state !== 'play' && GAME.state !== 'end') return;
+    const m = GAME.map; if (!m) return;
+
+    for (let i = 0; i < m.rooms.length; i++) {
+      const r = m.rooms[i];
+      const p1 = worldToScreen(r.x, r.y);
+      if (p1.x + r.w < -50 || p1.x > W + 50 || p1.y + r.h < -50 || p1.y > H + 50) continue;
+      if (settings.shadows === 'on') { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(p1.x + 8, p1.y + 8, r.w, r.h); }
+      drawFloorTexture(r.floorType || 'blood', p1.x, p1.y, r.w, r.h);
+      ctx.strokeStyle = '#0a0e12'; ctx.lineWidth = 8; ctx.strokeRect(p1.x - 4, p1.y - 4, r.w + 8, r.h + 8);
+      ctx.strokeStyle = '#3a4a5a'; ctx.lineWidth = 4; ctx.strokeRect(p1.x, p1.y, r.w, r.h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(p1.x + 2, p1.y + r.h - 2); ctx.lineTo(p1.x + 2, p1.y + 2); ctx.lineTo(p1.x + r.w - 2, p1.y + 2); ctx.stroke();
+    }
+
+    if (m.lamps && settings.effects !== 'low') {
+      for (let i = 0; i < m.lamps.length; i++) {
+        const l = m.lamps[i]; const sp = worldToScreen(l.x, l.y);
+        if (sp.x < -l.r || sp.x > W + l.r || sp.y < -l.r || sp.y > H + l.r) continue;
+        drawLamp(l, sp.x, sp.y);
+      }
+    }
+
+    for (let i = 0; i < m.corridors.length; i++) {
+      const c = m.corridors[i];
+      const p1 = worldToScreen(c.x, c.y);
+      if (p1.x + c.w < -50 || p1.x > W + 50 || p1.y + c.h < -50 || p1.y > H + 50) continue;
+      if (settings.shadows === 'on') { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(p1.x + 6, p1.y + 6, c.w, c.h); }
+      drawCorridorFloor(p1.x, p1.y, c.w, c.h, c.dir || 'h');
+      ctx.strokeStyle = '#0a0e12'; ctx.lineWidth = 6; ctx.strokeRect(p1.x - 3, p1.y - 3, c.w + 6, c.h + 6);
+      ctx.strokeStyle = '#2a3a4a'; ctx.lineWidth = 3; ctx.strokeRect(p1.x, p1.y, c.w, c.h);
+    }
+
+    for (let i = 0; i < m.structures.length; i++) {
+      const s = m.structures[i];
+      const sp = worldToScreen(s.x, s.y);
+      if (sp.x + s.w < -50 || sp.x > W + 50 || sp.y + s.h < -50 || sp.y > H + 50) continue;
+      drawStructure(s, sp.x, sp.y);
+    }
+
+    const local = GAME.players[GAME.playerId];
+    let observer = local;
+    if (GAME.spectateId >= 0) observer = GAME.players.find(function (p) { return p.id === GAME.spectateId; }) || local;
+
+    for (let i = 0; i < GAME.shampoos.length; i++) {
+      const s = GAME.shampoos[i];
+      if (!s.active) continue;
+      if (observer && local && local.alive) {
+        const dx = s.x - observer.x, dy = s.y - observer.y;
+        if (dx * dx + dy * dy > PLAYER_VISION * PLAYER_VISION * 1.5) continue;
+        if (!hasLineOfSight(observer.x, observer.y, s.x, s.y)) continue;
+      }
+      const p = worldToScreen(s.x, s.y);
+      if (p.x < -50 || p.x > W + 50 || p.y < -50 || p.y > H + 50) continue;
+      drawShampoo(p.x, p.y, 12);
+    }
+
+    for (let i = 0; i < GAME.particles.length; i++) {
+      const pt = GAME.particles[i];
+      const p = worldToScreen(pt.x, pt.y);
+      if (p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30) continue;
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(p.x, p.y, pt.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    const hunters = GAME.players.filter(function (p) { return isHunter(p) && p.alive && !p.dead; });
+    for (let h = 0; h < hunters.length; h++) {
+      const hunter = hunters[h];
+      const visible = (local && local.alive && playerCanSee(local, hunter)) || (GAME.spectateId >= 0) || hunter.isLocal;
+      if (!visible) continue;
+      const bp = worldToScreen(hunter.x, hunter.y);
+      const pulse = 1 + Math.sin(GAME.gameTime * 4) * 0.12;
+      const killR = KILL_RANGE * (hunter.isManieke ? MANIEKE_KILL_MULT : 1);
+      const auraR = killR * pulse;
+      const color = hunter.isManieke ? '160,60,200' : '180,40,40';
+      if (settings.effects !== 'low' && bp.x > -auraR && bp.x < W + auraR && bp.y > -auraR && bp.y < H + auraR) {
+        const g = ctx.createRadialGradient(bp.x, bp.y, 0, bp.x, bp.y, auraR);
+        g.addColorStop(0, 'rgba(' + color + ',0.35)'); g.addColorStop(0.5, 'rgba(' + color + ',0.12)'); g.addColorStop(1, 'rgba(' + color + ',0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bp.x, bp.y, auraR, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < GAME.players.length; i++) {
+      const p = GAME.players[i];
+      if (p.hidden) continue;
+      const isObs = (p === observer);
+      let visible = false;
+      if (isObs) visible = true;
+      else if (observer && local && local.alive) visible = playerCanSee(observer, p);
+      else if (GAME.spectateId >= 0) visible = playerCanSee(observer, p);
+      else if (local && (!local.alive || local.dead)) visible = playerCanSee(observer, p);
+      if (!visible) continue;
+      const sp = worldToScreen(p.x, p.y);
+      if (sp.x < -80 || sp.x > W + 80 || sp.y < -80 || sp.y > H + 80) continue;
+      if (!p.alive) ctx.globalAlpha = 0.35;
+      if (p.isBoris) drawBoris(sp.x, sp.y, p);
+      else if (p.isManieke) drawManieke(sp.x, sp.y, p);
+      else drawHuman(sp.x, sp.y, p);
+      if (settings.texture !== 'low') {
+        ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(p.name, sp.x + 1, sp.y - (p.isBoris ? 33 : (p.isManieke ? 36 : 25)));
+        ctx.fillStyle = p.isBoris ? '#ff8080' : (p.isManieke ? '#c084fc' : '#c8d0d8');
+        ctx.fillText(p.name, sp.x, sp.y - (p.isBoris ? 34 : (p.isManieke ? 37 : 26)));
+      }
+      if (p.isLocal && p.alive && !p.hidden) {
+        ctx.strokeStyle = 'rgba(200,210,220,0.8)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, p.isBoris ? 32 : (p.isManieke ? 30 : 24), 0, Math.PI * 2); ctx.stroke();
+      }
+      if (p.alive && GAME.gameTime < p.slowUntil) {
+        ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🐌', sp.x, sp.y - (p.isBoris ? 46 : (p.isManieke ? 50 : 36)));
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    for (let i = 0; i < GAME.players.length; i++) {
+      const p = GAME.players[i];
+      if (!p.hidden || !p.hidingIn) continue;
+      const sp = worldToScreen(p.hidingIn.x + p.hidingIn.w / 2, p.hidingIn.y - 12);
+      ctx.fillStyle = 'rgba(5,8,12,0.9)'; ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(sp.x - 28, sp.y - 12, 56, 22, 6); else ctx.rect(sp.x - 28, sp.y - 12, 56, 22);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffb060'; ctx.font = 'bold 12px Courier New, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(p.hideTimer.toFixed(1) + 'с', sp.x, sp.y + 4);
+    }
+
+    if (local && local.alive && GAME.spectateId === -1) drawFog(local);
+    else if (GAME.spectateId >= 0 && observer) drawFog(observer);
+
+    renderMinimap();
+
+    if (local && local.isBoris && local.alive && GAME.borisHunting) {
+      ctx.fillStyle = 'rgba(255,91,91,0.9)'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Ты — БОРИС. Найди и зарази всех!', W / 2, 40);
+    }
+    if (local && local.isManieke && local.alive && GAME.borisHunting) {
+      ctx.fillStyle = 'rgba(192,132,252,0.9)'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Ты — МАНЬЕКЕ. Стреляй пердежом!', W / 2, 40);
+    }
+  }
+
+  let lastTime = 0, rafStarted = false;
+  function loop(ts) {
+    try {
+      const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0);
+      lastTime = ts;
+      try { update(dt); } catch (e) { errorCount++; lastError = 'update: ' + e.message; if (errorCount <= 5) console.error(e); }
+      try { render(); } catch (e) { errorCount++; lastError = 'render: ' + e.message; if (errorCount <= 5) console.error(e); try { ctx.fillStyle = '#02040a'; ctx.fillRect(0, 0, W, H); } catch (e2) {} }
+    } catch (e) { console.error(e); }
+    finally { requestAnimationFrame(loop); }
+  }
+  function startLoop() { if (rafStarted) return; rafStarted = true; lastTime = performance.now(); requestAnimationFrame(loop); }
+
+  let starting = false;
+  function startGame(mode, difficulty, onlinePlayers) {
+    if (starting) return;
+    starting = true;
+    try {
+      errorCount = 0; lastError = '';
+      saveSettings();
+      GAME.mode = mode || 'bots';
+      GAME.difficulty = difficulty || 'normal';
+      GAME.state = 'play';
+      generateWorld(GAME.difficulty, 0, onlinePlayers);
+      setupJoystick();
+      startLoop();
+      if (mode === 'lan' && isHost) {
+        const initMsg = {
+          type: 'start_game', difficulty: GAME.difficulty,
+          players: GAME.players.map(function (p) { return { id: p.id, name: p.name, isBoris: p.isBoris, isManieke: p.isManieke }; }),
+          borisId: GAME.borisId, maniekeId: GAME.maniekeId
+        };
+        const msg = JSON.stringify(initMsg);
+        for (let i = 1; i < GAME.lobbyPlayers.length; i++) {
+          const p = GAME.lobbyPlayers[i];
+          if (p.channel && p.channel.readyState === 'open') p.channel.send(msg);
+        }
+      }
+      if (GAME.difficulty === 'hard') toast('Сложный режим!', 2500);
+      else toast('Один из вас — БОРИС. Беги!', 2200);
+    } catch (e) { console.error('startGame:', e); toast('Ошибка: ' + e.message, 3000); }
+    finally { setTimeout(function () { starting = false; }, 300); }
+  }
+
+  function endGame(winner) {
+    if (GAME.ended) return;
+    GAME.ended = true; GAME.winner = winner; GAME.state = 'end';
+    const local = GAME.players[GAME.playerId];
+    if (winner === 'crew' && local && local.alive && !local.isBoris && !local.isManieke) {
+      playerData.skulls += 1; savePlayerData(); toast('💀 +1 череп!', 2000);
+    } else if (winner === 'hunters' && local && (local.isBoris || local.isManieke)) {
+      playerData.skulls += 1; savePlayerData(); toast('💀 +1 череп!', 2000);
+    }
+    const joystick = document.getElementById('joystick'); if (joystick) joystick.style.display = 'none';
+    const hud = document.getElementById('hud'); if (hud) hud.style.display = 'none';
+    document.getElementById('hideBtn').style.display = 'none';
+    document.getElementById('exitHideBtn').style.display = 'none';
+    document.getElementById('spectateUI').classList.remove('visible');
+    document.getElementById('hudHideTimer').style.display = 'none';
+    document.getElementById('sprintBarWrap').style.display = 'none';
+    let title, sub, color;
+    if (winner === 'crew') { title = 'ПОБЕДА ЭКИПАЖА'; sub = 'Вы выжили 2 минуты.'; color = '#8aaa7a'; }
+    else { title = GAME.difficulty === 'hard' ? 'ОХОТНИКИ ПОБЕДИЛИ' : 'БОРИС ПОБЕДИЛ'; sub = 'Все заражены.'; color = '#aa4a4a'; }
+    if (local && !local.alive) sub += ' (Ты был заражён)';
+    const div = document.createElement('div'); div.className = 'screen active'; div.style.zIndex = 30;
+    const h1 = document.createElement('h1'); h1.style.color = color; h1.style.textShadow = '0 0 20px ' + color; h1.textContent = title;
+    const subDiv = document.createElement('div'); subDiv.className = 'sub'; subDiv.textContent = sub;
+    const btnMenu = document.createElement('button'); btnMenu.className = 'btn'; btnMenu.textContent = 'В МЕНЮ';
+    btnMenu.onclick = function () { div.remove(); GAME.state = 'menu'; openScreen('menu'); };
+    const btnAgain = document.createElement('button'); btnAgain.className = 'btn success'; btnAgain.textContent = 'ИГРАТЬ СНОВА';
+    btnAgain.onclick = function () { div.remove(); GAME.ended = false; startGame(GAME.mode, GAME.difficulty); };
+    div.appendChild(h1); div.appendChild(subDiv); div.appendChild(btnMenu); div.appendChild(btnAgain);
+    document.body.appendChild(div);
+  }
+
+  function buildSkins() {
+    const box = document.getElementById('skins'); if (!box) return; box.innerHTML = '';
+    SKINS.forEach(function (c, i) {
+      const d = document.createElement('div');
+      d.className = 'swatch' + (i === settings.skin ? ' sel' : '');
+      d.style.background = c;
+      d.onclick = function () { settings.skin = i; buildSkins(); };
+      box.appendChild(d);
+    });
+  }
+  function loadSettings() {
+    try { const s = JSON.parse(localStorage.getItem('scp_boris_settings') || '{}'); Object.assign(settings, s); } catch (e) {}
+    const elT = document.getElementById('optTexture'); const elS = document.getElementById('optShadows'); const elE = document.getElementById('optEffects');
+    if (elT) elT.value = settings.texture; if (elS) elS.value = settings.shadows; if (elE) elE.value = settings.effects;
+    buildSkins();
+  }
+  function saveSettings() {
+    const elT = document.getElementById('optTexture'); const elS = document.getElementById('optShadows'); const elE = document.getElementById('optEffects');
+    if (elT) settings.texture = elT.value; if (elS) settings.shadows = elS.value; if (elE) settings.effects = elE.value;
+    try { localStorage.setItem('scp_boris_settings', JSON.stringify(settings)); } catch (e) {}
+    clearFloorCache(); corridorCache.clear();
+  }
+
+  function bindUI() {
+    document.getElementById('btnBots').addEventListener('click', function () { startGame('bots', 'normal'); });
+    document.getElementById('btnBotsHard').addEventListener('click', function () { startGame('bots', 'hard'); });
+    document.getElementById('btnLan').addEventListener('click', function () { openScreen('lanScreen'); renderLobbyList(); });
+    document.getElementById('btnSettings').addEventListener('click', function () { openScreen('settings'); });
+    document.getElementById('btnShop').addEventListener('click', function () { openShop(); });
+    document.getElementById('btnSaveSettings').addEventListener('click', function () { saveSettings(); openScreen('menu'); });
+    document.getElementById('btnShopBack').addEventListener('click', function () { openScreen('menu'); });
+    document.getElementById('btnLanBack').addEventListener('click', function () { openScreen('menu'); });
+    document.getElementById('shopTabHunter').addEventListener('click', function () { renderShop('hunter'); });
+    document.getElementById('shopTabCrew').addEventListener('click', function () { renderShop('crew'); });
+    document.getElementById('lanTabCreate').addEventListener('click', function () {
+      document.getElementById('lanTabCreate').className = 'active';
+      document.getElementById('lanTabJoin').className = '';
+      document.getElementById('lanCreatePanel').style.display = 'block';
+      document.getElementById('lanJoinPanel').style.display = 'none';
+    });
+    document.getElementById('lanTabJoin').addEventListener('click', function () {
+      document.getElementById('lanTabJoin').className = 'active';
+      document.getElementById('lanTabCreate').className = '';
+      document.getElementById('lanJoinPanel').style.display = 'block';
+      document.getElementById('lanCreatePanel').style.display = 'none';
+      renderLobbyList();
+    });
+    document.getElementById('btnCreateLobby').addEventListener('click', createLobby);
+    document.getElementById('btnStartLobby').addEventListener('click', function () {
+      if (GAME.lobbyPlayers.length < 2) { toast('Нужно минимум 2 игрока', 1200); return; }
+      startGame('lan', GAME.difficulty, GAME.lobbyPlayers);
+    });
+
+    document.getElementById('hideBtn').addEventListener('click', function () {
+      const local = GAME.players[GAME.playerId];
+      if (!local || !local.alive || local.hidden) return;
+      if (!GAME.nearestHiding) return;
+      if (GAME.gameTime < local.hideCooldownUntil) { toast('КД: ' + (local.hideCooldownUntil - GAME.gameTime).toFixed(1) + 'с', 1000); return; }
+      hideInStructure(local, GAME.nearestHiding);
+      document.getElementById('hideBtn').style.display = 'none';
+      document.getElementById('exitHideBtn').style.display = 'block';
+      toast('Ты в шкафу. Охотники не видят (макс. 10 сек)', 2000);
+    });
+    document.getElementById('exitHideBtn').addEventListener('click', function () {
+      const local = GAME.players[GAME.playerId];
+      if (!local || !local.hidden) return;
+      exitHiding(local);
+      document.getElementById('exitHideBtn').style.display = 'none';
+      document.getElementById('hudHideTimer').style.display = 'none';
+      toast('Ты вылез из укрытия (КД 4 сек)', 1400);
+    });
+
+    document.getElementById('sprintBtn').addEventListener('click', function () {
+      const local = GAME.players[GAME.playerId];
+      if (!local || !local.alive || local.hidden) return;
+      if (GAME.gameTime < local.sprintUntil) {
+        local.sprintUntil = 0;
+        local.sprintCooldownUntil = GAME.gameTime + SPRINT_COOLDOWN;
+        return;
+      }
+      if (GAME.gameTime < local.sprintCooldownUntil) { toast('КД бега: ' + (local.sprintCooldownUntil - GAME.gameTime).toFixed(1) + 'с', 1000); return; }
+      local.sprintUntil = GAME.gameTime + SPRINT_TIME;
+      local.sprintStartTime = GAME.gameTime;
+    });
+
+    document.getElementById('abilitiesBtn').addEventListener('click', function () {
+      const local = GAME.players[GAME.playerId];
+      if (!local || !local.alive) return;
+      const isH = isHunter(local);
+      const abilities = isH ? HUNTER_ABILITIES : CREW_ABILITIES;
+      const owned = isH ? playerData.ownedHunter : playerData.ownedCrew;
+      const available = abilities.filter(function (a) { return owned[a.id] && GAME.gameTime >= getAbilityCooldown(a.id); });
+      if (available.length === 0) { toast('Нет доступных способностей', 1200); return; }
+      useAbility(available[0].id);
+    });
+
+    document.getElementById('specPrev').addEventListener('click', function () { switchSpectate(-1); });
+    document.getElementById('specNext').addEventListener('click', function () { switchSpectate(1); });
+  }
+
+  function init() {
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
+    loadSettings();
+    loadPlayerData();
+    initLobbyChannel();
+    bindUI();
+    initJoystick();
+    openScreen('menu');
+    startLoop();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  window.startGame = startGame;
+  window.openScreen = openScreen;
+  window.GAME = GAME;
+  window.playerData = playerData;
+})();
+</script>
+</body>
+</html>
